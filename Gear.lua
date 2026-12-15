@@ -13,6 +13,12 @@ ns.KEY_ITEMS = { name = "Key items", items = {
   { id = 18483, name = "Mana Channeling Wand", qty = 1 },
   { id = 13534, name = "Banshee Finger", qty = 1 },
   { id = 13952, name = "Iceblade Hacker", qty = 1 },
+  -- more frost wands and frost-proc weapons for Viscidus (vanilla items; Wowhead also tags them for SoD)
+  { id = 10572, name = "Freezing Shard", qty = 1 },
+  { id = 9489, name = "Gyromatic Icemaker", qty = 1 },
+  { id = 5756, name = "Sliverblade", qty = 1 },
+  { id = 10761, name = "Coldrage Dagger", qty = 1 },
+  { id = 7730, name = "Cobalt Crusher", qty = 1 },
 } }
 ns.GEAR = {
   { name = "Frost resistance: cloth", items = {

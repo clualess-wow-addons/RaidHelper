@@ -80,3 +80,7 @@ for _, group in ipairs({ ns.GEAR_NATURE, ns.GEAR }) do
 end
 check("resistance gear records required levels", withLevel > 70, true)
 check("no resistance gear below level 50", table.concat(low, ", "), "")
+local viscidus = { 5756, 10761, 7730, 10572, 9489 } -- Sliverblade, Coldrage Dagger, Cobalt Crusher, Freezing Shard, Gyromatic Icemaker
+local missingFrost = {}
+for _, id in ipairs(viscidus) do if not seen[id] then missingFrost[#missingFrost + 1] = id end end
+check("Viscidus frost weapons and wands in key items", table.concat(missingFrost, ","), "")
