@@ -92,8 +92,16 @@ local function newObject(kind, name, parent)
   return o
 end
 frameMeta = { __index = function(self, k)
-  if k == "Show" then return function(s) s._shown = true end end
-  if k == "Hide" then return function(s) s._shown = false end end
+  if k == "Show" then return function(s)
+    local was = s._shown
+    s._shown = true
+    if not was and s._scripts.OnShow then s._scripts.OnShow(s) end
+  end end
+  if k == "Hide" then return function(s)
+    local was = s._shown
+    s._shown = false
+    if was and s._scripts.OnHide then s._scripts.OnHide(s) end
+  end end
   if k == "SetShown" then return function(s, v) s._shown = v and true or false end end
   if k == "IsShown" then return function(s) return s._shown end end
   if k == "IsVisible" then return function(s)

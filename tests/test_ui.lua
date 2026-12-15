@@ -1,4 +1,4 @@
-local ns = F.load("Catalog.lua", "Raids.lua", "Lists.lua", "Check.lua", "UI/Style.lua", "UI/CheckView.lua",
+local ns = F.load("Catalog.lua", "Raids.lua", "Lists.lua", "Check.lua", "UI/Style.lua", "UI/Dropdown.lua", "UI/CheckView.lua",
   "UI/EditView.lua", "UI/Window.lua", "UI/Menu.lua", "Core.lua")
 local core = RaidHelperCoreFrame
 local function event(e, ...) F.run(core, "OnEvent", e, ...) end
@@ -19,6 +19,12 @@ SlashCmdList.RAIDHELPER("")
 check("/rh opens the window", W:IsShown(), true)
 check("in the check view", W.mode, "check")
 local f = RaidHelperWindow
+-- opens the list picker fresh (as a player would after the last menu closed) and returns its description
+local function openMenu()
+  ns.UI.CloseMenu()
+  F.run(f.header.list, "OnClick")
+  return ns.UI.menuRoot
+end
 check("Escape closes it", UISpecialFrames[1], "RaidHelperWindow")
 check("empty list summary", f.check.summary:GetText(), "Empty list")
 check("empty hint shown", f.check.empty:IsShown(), true)
@@ -132,9 +138,9 @@ for i = 1, 20 do L:Remove(list, 50000 + i) end
 W:Refresh()
 
 -- the list menu: new list (with a name check), raids, copy from another character, rename, delete
-F.run(f.header.list, "OnClick")
-check("menu lists your lists", F.findMenu(F.menu, "Default").kind, "Radio")
-F.findMenu(F.menu, "New list").a()
+openMenu()
+check("menu lists your lists", F.findMenu(ns.UI.menuRoot, "Default").kind, "Radio")
+F.findMenu(ns.UI.menuRoot, "New list").a()
 check("asks for a name", f.prompt:IsShown(), true)
 f.prompt.input:SetText("default")
 F.run(f.prompt.ok, "OnClick")
@@ -147,31 +153,31 @@ check("prompt closed", f.prompt:IsShown(), false)
 check("header shows it", f.header.list.label:GetText(), "MC")
 L:Add(L:Active(), 13446, 10)
 
-F.run(f.header.list, "OnClick")
-F.findMenu(F.menu, "Molten Core").b()
+openMenu()
+F.findMenu(ns.UI.menuRoot, "Molten Core").b()
 check("MC linked to Molten Core", L:ForRaid(409).name, "MC")
-F.run(f.header.list, "OnClick")
-check("raid checkbox shows it", F.findMenu(F.menu, "Molten Core").a(), true)
+openMenu()
+check("raid checkbox shows it", F.findMenu(ns.UI.menuRoot, "Molten Core").a(), true)
 
-F.findMenu(F.menu, "Rogue").a()
+F.findMenu(ns.UI.menuRoot, "Rogue").a()
 check("copy from Fullbis asks for a name", f.prompt.title:GetText(), "Copy \"Rogue\" from Fullbis as:")
 check("suggests the same name", f.prompt.input:GetText(), "Rogue")
 F.run(f.prompt.ok, "OnClick")
 check("copied and active", L:Active().name, "Rogue")
 check("copied items", L:Active().items[1].id, 8928)
 
-F.run(f.header.list, "OnClick")
-F.findMenu(F.menu, "Rename list").a()
+openMenu()
+F.findMenu(ns.UI.menuRoot, "Rename list").a()
 f.prompt.input:SetText("Poisons")
 F.run(f.prompt.ok, "OnClick")
 check("renamed", L:Active().name, "Poisons")
-F.run(f.header.list, "OnClick")
-F.findMenu(F.menu, "Delete list").a()
+openMenu()
+F.findMenu(ns.UI.menuRoot, "Delete list").a()
 check("delete asks without a name box", f.prompt.input:IsShown(), false)
 F.run(f.prompt.ok, "OnClick")
 check("deleted", L:Get("Poisons"), nil)
-F.run(f.header.list, "OnClick")
-F.findMenu(F.menu, "Default").b()
+openMenu()
+F.findMenu(ns.UI.menuRoot, "Default").b()
 check("menu switches lists", L:Active().name, "Default")
 
 -- entering Molten Core: switches to its list and reminds you of what's short
@@ -271,15 +277,15 @@ check("cursor emptied", F.world.cursor, nil)
 
 -- a yes/no prompt takes keyboard focus away from hidden boxes
 f.edit.search:SetFocus()
-F.run(f.header.list, "OnClick")
-F.findMenu(F.menu, "Delete list").a()
+openMenu()
+F.findMenu(ns.UI.menuRoot, "Delete list").a()
 check("yes/no prompt: no box keeps focus", GetCurrentKeyBoardFocus(), nil)
 F.run(f.prompt.cancel, "OnClick")
 
 -- copy suggestions stay within the name limit and free
 local long = L:Create(string.rep("a", 38))
-F.run(f.header.list, "OnClick")
-F.findMenu(F.menu, "Copy a list").children[#L:All()].a()
+openMenu()
+F.findMenu(ns.UI.menuRoot, "Copy a list").children[#L:All()].a()
 local suggestion = f.prompt.input:GetText()
 check("long copy name: fits", #suggestion <= 40, true)
 check("long copy name: free", L:Get(suggestion), nil)
@@ -290,9 +296,21 @@ L:Delete(long)
 
 -- menu actions use the list that is active when you click, not when the menu opened
 L:SetActive("Default")
-F.run(f.header.list, "OnClick")
-local renameItem = F.findMenu(F.menu, "Rename list")
+openMenu()
+local renameItem = F.findMenu(ns.UI.menuRoot, "Rename list")
 L:SetActive("MC")
 renameItem.a()
 check("rename asks about the current list", f.prompt.title:GetText(), "Rename \"MC\" to:")
 F.run(f.prompt.cancel, "OnClick")
+
+-- picking a list by clicking its dropdown row
+openMenu()
+local mcRow
+for _, r in ipairs(ns.UI.menuPanels[1].rows) do if r:IsShown() and r.text:GetText() == "MC" then mcRow = r end end
+L:SetActive("Default")
+F.run(mcRow, "OnClick")
+check("clicking a list row switches to it", L:Active().name, "MC")
+check("and closes the dropdown", ns.UI.menuPanels[1]:IsShown(), false)
+openMenu()
+F.run(f.header.close, "OnClick")
+check("closing the window closes the dropdown", ns.UI.menuPanels[1]:IsShown(), false)

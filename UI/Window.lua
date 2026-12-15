@@ -136,6 +136,7 @@ function Window:Create()
   -- the whole window takes clicks and dropped items, so nothing falls through to the world (or to the
   -- "destroy this item?" prompt when you let go of a dragged item over an empty spot)
   w:EnableMouse(true)
+  w:SetScript("OnHide", function() ns.UI.CloseMenu() end)
   w:SetScript("OnReceiveDrag", function() ns.AddFromCursor() end)
   w:SetScript("OnMouseUp", function() ns.AddFromCursor() end)
   w:Hide()

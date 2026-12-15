@@ -27,7 +27,7 @@ local function askCopy(src, from)
 end
 
 function ns.ShowListMenu(owner)
-  MenuUtil.CreateContextMenu(owner, function(_, root)
+  ns.UI.OpenMenu(owner, function(_, root)
     root:CreateTitle("Lists")
     for _, l in ipairs(L:All()) do
       local name = l.name

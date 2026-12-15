@@ -11,6 +11,7 @@ Raids.lua
 Lists.lua
 Check.lua
 UI\Style.lua
+UI\Dropdown.lua
 UI\CheckView.lua
 UI\EditView.lua
 UI\Window.lua
