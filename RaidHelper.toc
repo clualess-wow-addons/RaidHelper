@@ -12,6 +12,7 @@ GearNature.lua
 Raids.lua
 Lists.lua
 Check.lua
+Bank.lua
 UI\Style.lua
 UI\Dropdown.lua
 UI\CheckView.lua

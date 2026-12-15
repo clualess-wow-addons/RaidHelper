@@ -8,26 +8,115 @@
 local F = {}
 
 function F.reset()
-  F.printed, F.timers = {}, {}
+  F.printed, F.timers, F.cursorItem = {}, {}, nil
   F.world = {
     bags = {}, bank = {}, names = {}, instanceID = 0, instanceType = "none", cursor = nil,
     character = { "Fakecrits", "Firemaw" }, frames = 0, now = 100, requested = {},
     auras = {}, spellNames = {}, equipped = {},
+    containers = nil, bankOpen = false, maxStack = {}, family = {}, moves = 0,
   }
 end
 F.reset()
 
+bit = { band = function(a, b) return a & b end }
 wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
 strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 GetTime = function() return F.world.now end
 
 -- ---------- items ----------
+-- ---------- bags and bank ----------
+-- F.world.containers[bag] = { family = 0, slots = { [slot] = { id, count, locked } } } with F.bags(...) / F.bank(...);
+-- bag 0-4 are your bags, -1 and 5-10 the bank. Picking up and placing moves at once and locks both slots
+-- until F.unlock() (the server's answer).
+BACKPACK_CONTAINER, NUM_BAG_SLOTS, BANK_CONTAINER, NUM_BANKBAGSLOTS = 0, 4, -1, 6
+Enum = { PlayerInteractionType = { Banker = 8 } }
+C_PlayerInteractionManager = { IsInteractingWithNpcOfType = function(t)
+  return t == Enum.PlayerInteractionType.Banker and F.world.bankOpen == true
+end }
+local function bagSize(bag) local c = F.world.containers and F.world.containers[bag] return c and c.size or 0 end
+local function slotOf(bag, slot) local c = F.world.containers and F.world.containers[bag] return c and c.slots[slot] end
+-- F.bags({ {id, count}, ... }, size) fills bag 0; F.bank({...}, size) fills bank container -1; nil entries are empty slots
+local function fill(bag, items, size)
+  F.world.containers = F.world.containers or {}
+  local c = { size = size or 16, family = 0, slots = {} }
+  for i = 1, c.size do
+    local it = items[i]
+    if it and it[1] then c.slots[i] = { id = it[1], count = it[2] or 1, locked = false } end
+  end
+  F.world.containers[bag] = c
+  return c
+end
+function F.bags(items, size) return fill(0, items, size) end
+function F.bank(items, size) return fill(-1, items, size) end
+function F.unlock()
+  for _, c in pairs(F.world.containers or {}) do for _, s in pairs(c.slots) do s.locked = false end end
+end
+function F.count(side, id)
+  local n = 0
+  for bag, c in pairs(F.world.containers or {}) do
+    local isBank = bag == -1 or bag > 4
+    if (side == "bank") == isBank then for _, s in pairs(c.slots) do if s.id == id then n = n + s.count end end end
+  end
+  return n
+end
+local function maxStack(id) return F.world.maxStack[id] or 20 end
+F.cursorItem = nil -- { id, count, bag, slot } while the fake cursor holds something
+C_Container = {
+  GetContainerNumSlots = function(bag) return bagSize(bag) end,
+  GetContainerItemInfo = function(bag, slot)
+    local s = slotOf(bag, slot)
+    if s then return { itemID = s.id, stackCount = s.count, isLocked = s.locked } end
+  end,
+  GetContainerNumFreeSlots = function(bag)
+    local c = F.world.containers and F.world.containers[bag]
+    if not c then return 0, 0 end
+    local free = 0
+    for i = 1, c.size do if not c.slots[i] then free = free + 1 end end
+    return free, c.family
+  end,
+  SplitContainerItem = function(bag, slot, count)
+    local s = slotOf(bag, slot)
+    assert(s and not s.locked and count < s.count and not F.cursorItem, "bad split")
+    F.cursorItem = { id = s.id, count = count, bag = bag, slot = slot }
+  end,
+  PickupContainerItem = function(bag, slot)
+    local s = slotOf(bag, slot)
+    local cur = F.cursorItem
+    if not cur then
+      assert(s and not s.locked, "pick up from an empty or locked slot")
+      F.cursorItem = { id = s.id, count = s.count, bag = bag, slot = slot }
+      return
+    end
+    local c = F.world.containers[bag]
+    assert(c and slot >= 1 and slot <= c.size, "place outside a bag")
+    local src = slotOf(cur.bag, cur.slot)
+    if not s then
+      c.slots[slot] = { id = cur.id, count = cur.count, locked = true }
+    else
+      assert(s.id == cur.id and not s.locked and s.count + cur.count <= maxStack(cur.id), "bad place")
+      s.count = s.count + cur.count
+      s.locked = true
+    end
+    src.count = src.count - cur.count
+    if src.count == 0 then F.world.containers[cur.bag].slots[cur.slot] = nil else src.locked = true end
+    F.cursorItem = nil
+    F.world.moves = F.world.moves + 1
+  end,
+}
+
 C_Item = {
+  -- counts bag 0-4 (and the bank with includeBank) from the containers when the test set them up,
+  -- otherwise from the bags/bank maps
   GetItemCount = function(id, includeBank)
+    if F.world.containers then
+      return F.count("bags", id) + (includeBank and F.count("bank", id) or 0)
+    end
     local n = F.world.bags[id] or 0
     if includeBank then n = n + (F.world.bank[id] or 0) end
     return n
   end,
+  GetItemMaxStackSize = function(id) return maxStack(id) end,
+  GetItemFamily = function(id) return F.world.family[id] or 0 end,
   GetItemNameByID = function(id) return F.world.names[id] end,
   GetItemIconByID = function(id) return 1000000 + id end,
   RequestLoadItemDataByID = function(id) F.world.requested[id] = true end,
@@ -44,8 +133,11 @@ C_Spell = {
   GetSpellTexture = function(id) return 2000000 + id end,
 }
 
-GetCursorInfo = function() local c = F.world.cursor if c then return c[1], c[2] end end
-ClearCursor = function() F.world.cursor = nil end
+GetCursorInfo = function()
+  if F.cursorItem then return "item", F.cursorItem.id end
+  local c = F.world.cursor if c then return c[1], c[2] end
+end
+ClearCursor = function() F.world.cursor = nil F.cursorItem = nil end
 GetCurrentKeyBoardFocus = function() return F.world.focus end
 
 -- ---------- character, zone ----------

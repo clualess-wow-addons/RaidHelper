@@ -4,7 +4,7 @@ local addonName, ns = ...
 -- order, missing ones first in each group ("0/2" in red), with how many more sit in your bank.
 local UI = ns.UI
 local MAX_ROWS = 14
-local SUMMARY_H = 26
+local SUMMARY_H, BAR_H = 26, 24
 
 local function createRow(list)
   local row = CreateFrame("Frame", nil, list)
@@ -79,6 +79,22 @@ function ns.CreateCheckView(parent)
   view.missingOnly:SetPoint("TOPRIGHT", view, "TOPRIGHT", -2, -6)
   view.detail = UI.Text(view, 10, UI.GREY, "RIGHT")
   view.detail:SetPoint("RIGHT", view.missingOnly, "LEFT", -12, 0)
+  -- at the bank: what a sync would move, and the button
+  view.bank = CreateFrame("Frame", nil, view)
+  view.bank:SetHeight(BAR_H)
+  view.bank:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -SUMMARY_H)
+  view.bank:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, -SUMMARY_H)
+  UI.Tex(view.bank, "BACKGROUND", 1, 1, 1, 0.04):SetAllPoints()
+  view.bank.title = UI.Text(view.bank, 10, UI.GREY, "LEFT")
+  view.bank.title:SetPoint("LEFT", view.bank, "LEFT", 6, 0)
+  view.bank.title:SetText("BANK")
+  view.bank.sync = UI.Button(view.bank, "Sync", 60, 18, function() ns.Bank:Sync(ns.Lists:Active()) end, 11, true)
+  view.bank.sync:SetPoint("RIGHT", view.bank, "RIGHT", -3, 0)
+  view.bank.sync.tooltip = "Take what's missing from the bank, store what's above your amounts"
+  view.bank.text = UI.Text(view.bank, 11, UI.TEXT, "LEFT")
+  view.bank.text:SetPoint("LEFT", view.bank.title, "RIGHT", 8, 0)
+  view.bank.text:SetPoint("RIGHT", view.bank.sync, "LEFT", -6, 0)
+  view.bank:Hide()
   view.list = UI.RowList(view, MAX_ROWS, createRow, fillRow)
   view.list:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -SUMMARY_H)
   view.list:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, -SUMMARY_H)
@@ -102,6 +118,29 @@ function ns.CreateCheckView(parent)
       for _, r in ipairs(rows) do if not r.ok then short[#short + 1] = r end end
       rows = short
     end
+    local top = SUMMARY_H
+    local atBank = ns.Bank ~= nil and ns.Bank:IsOpen()
+    self.bank:SetShown(atBank)
+    if atBank then
+      top = top + BAR_H + 4
+      if ns.Bank.running then
+        self.bank.text:SetText(("Moving... took %d, stored %d"):format(ns.Bank.took, ns.Bank.stored))
+        self.bank.sync:SetLabel("Moving")
+      else
+        local take, store, blocked = ns.Bank:Preview(ns.Lists:Active())
+        if take + store > 0 then
+          self.bank.text:SetText(("Take %d · Store %d"):format(take, store))
+        else
+          self.bank.text:SetText(blocked == "bags" and "Bags full" or (blocked == "bank" and "Bank full" or "Nothing to move"))
+        end
+        self.bank.sync:SetLabel("Sync")
+      end
+    end
+    self.list:ClearAllPoints()
+    self.list:SetPoint("TOPLEFT", self, "TOPLEFT", 0, -top)
+    self.list:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, -top)
+    self.empty:ClearAllPoints()
+    self.empty:SetPoint("TOPLEFT", self, "TOPLEFT", 2, -top - 2)
     local shown = self.list:SetData(ns.GroupByCategory(rows))
     self.list:SetHeight(self.list:HeightFor(shown))
     if total == 0 then
@@ -111,7 +150,7 @@ function ns.CreateCheckView(parent)
     end
     self.empty:SetShown(shown == 0)
     local body = shown == 0 and 18 or self.list:HeightFor(shown)
-    self:SetHeight(SUMMARY_H + body)
+    self:SetHeight(top + body)
   end
 
   return view

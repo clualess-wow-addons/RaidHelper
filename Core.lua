@@ -52,10 +52,23 @@ local function onZone()
   C_Timer.After(3, remind) -- bags are fully known a moment after loading
 end
 
+-- at the bank: open the window when there's something to move (the bank's items arrive a moment later)
+local function onBank()
+  if not ns.Bank:IsOpen() then return end
+  local take, store = ns.Bank:Preview(ns.Lists:Active())
+  if take + store > 0 then
+    say(("at the bank: take %d, store %d. Click Sync to move them."):format(take, store))
+    if not ns.Window:IsShown() then ns.Window:Show("check") else ns.Window:Refresh() end
+  else
+    ns.Window:Refresh()
+  end
+end
+
 local HELP = {
   "/rh: show what you're missing (again to close)",
   "/rh edit: pick consumables and amounts",
   "/rh list <name>: switch to another list",
+  "/rh bank: at the bank, take what's missing and store what's above your amounts",
   "/rh reset: put the window back in the middle",
 }
 
@@ -73,6 +86,8 @@ local function slash(msg)
     else
       say("no list named \"" .. rest .. "\".")
     end
+  elseif cmd == "bank" then
+    ns.Bank:Sync(ns.Lists:Active())
   elseif cmd == "reset" then
     ns.Window:ResetPosition()
     say("window position reset.")
@@ -91,14 +106,19 @@ frame:SetScript("OnEvent", function(_, event, arg1)
     ns.Lists:Bind(ns.db, UnitName("player") .. " - " .. GetRealmName())
     SLASH_RAIDHELPER1, SLASH_RAIDHELPER2 = "/rh", "/raidhelper"
     SlashCmdList.RAIDHELPER = slash
+    ns.Bank.onChange = function() ns.Window:Refresh() end
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED",
-      "GET_ITEM_INFO_RECEIVED", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED", "UNIT_AURA" }) do
+      "GET_ITEM_INFO_RECEIVED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "UNIT_AURA" }) do
       frame:RegisterEvent(e)
     end
   elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
     onZone()
   elseif event == "UNIT_AURA" and arg1 ~= "player" then
     return
+  elseif event == "BANKFRAME_OPENED" then
+    C_Timer.After(0.3, onBank)
+  elseif event == "BANKFRAME_CLOSED" then
+    ns.Window:Refresh()
   else
     queueRefresh()
   end

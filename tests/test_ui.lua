@@ -1,4 +1,4 @@
-local ns = F.load("Catalog.lua", "Gear.lua", "GearNature.lua", "Raids.lua", "Lists.lua", "Check.lua", "UI/Style.lua", "UI/Dropdown.lua", "UI/CheckView.lua",
+local ns = F.load("Catalog.lua", "Gear.lua", "GearNature.lua", "Raids.lua", "Lists.lua", "Check.lua", "Bank.lua", "UI/Style.lua", "UI/Dropdown.lua", "UI/CheckView.lua",
   "UI/EditView.lua", "UI/Window.lua", "UI/Menu.lua", "Core.lua")
 local core = RaidHelperCoreFrame
 local function event(e, ...) F.run(core, "OnEvent", e, ...) end
@@ -434,3 +434,50 @@ check("checkbox remembered", cv.missingOnly.checked, true)
 F.run(box, "OnClick")
 check("off again: everything", #cv.list.data, 6)
 check("empty hint gone", cv.empty:IsShown(), false)
+
+-- bank sync from the window
+local bl = L:Create("Bank")
+L:SetActive("Bank")
+L:Add(bl, 13446, 10)
+F.world.maxStack = { [13446] = 5 }
+F.bags({}, 8)
+F.bank({ { 13446, 5 }, { 13446, 5 } }, 8)
+F.world.equipped, F.world.bankOpen = {}, false
+W:Hide()
+event("BANKFRAME_OPENED") -- event without the bank really open: nothing happens
+F.flush()
+check("not at the bank: window stays closed", W:IsShown(), false)
+F.world.bankOpen = true
+event("BANKFRAME_OPENED")
+F.flush()
+check("at the bank with something to move: window opens", W:IsShown(), true)
+check("and says so", last(), "|cff66ccffRaid Helper|r: at the bank: take 10, store 0. Click Sync to move them.")
+check("bank bar shown", cv.bank:IsShown(), true)
+check("bank bar says what it would move", cv.bank.text:GetText(), "Take 10 · Store 0")
+check("list moved down under the bar", select(5, cv.list:GetPoint()), -(26 + 28))
+F.run(cv.bank.sync, "OnClick")
+check("sync running", ns.Bank.running, true)
+check("button shows it's busy", cv.bank.sync.label:GetText(), "Moving")
+for _ = 1, 50 do if not ns.Bank.running then break end F.unlock() F.flush() end
+check("moved", F.count("bags", 13446), 10)
+check("done message", last(), "|cff66ccffRaid Helper|r: Bank sync done: took 10, stored 0.")
+check("bar: nothing left", cv.bank.text:GetText(), "Nothing to move")
+check("button back", cv.bank.sync.label:GetText(), "Sync")
+F.world.bankOpen = false
+event("BANKFRAME_CLOSED")
+F.flush()
+check("bank closed: bar hidden", cv.bank:IsShown(), false)
+check("list back under the summary", select(5, cv.list:GetPoint()), -26)
+
+-- /rh bank; visiting the bank with nothing to move doesn't open the window
+F.world.bankOpen = true
+L:SetQty(bl, 13446, 5)
+SlashCmdList.RAIDHELPER("bank")
+check("/rh bank runs the sync", ns.Bank.running, true)
+for _ = 1, 50 do if not ns.Bank.running then break end F.unlock() F.flush() end
+check("/rh bank stored the spare", F.count("bank", 13446), 5)
+W:Hide()
+event("BANKFRAME_OPENED")
+F.flush()
+check("nothing to move: window stays closed", W:IsShown(), false)
+F.world.bankOpen = false

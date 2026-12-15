@@ -14,6 +14,13 @@ carry, set how many of each, and type `/rh` to see what you're missing. For WoW 
 - The window updates as your bags change, so you can keep it open while you shop.
 - `/rh` again, the close button or Escape closes it.
 
+## At the bank
+
+Open your bank and Raid Helper shows a **Bank** bar ("Take 6 · Store 3") and opens its window if there's anything
+to move. **Sync** (or `/rh bank`) takes what your list is short of from the bank and stores whatever your bags hold
+above the list amounts. Only items on the active list move, worn gear stays on you, and the moves go one at a time;
+it stops with a reason if your bags or bank are full or you close the bank.
+
 ## Picking consumables
 
 Click **Edit** (or type `/rh edit`).
@@ -48,6 +55,7 @@ Helper tells you in chat if anything is missing. Each character has its own list
 - `/rh` (or `/raidhelper`): show or hide what you're missing
 - `/rh edit`: pick consumables and amounts
 - `/rh list <name>`: switch to another list
+- `/rh bank`: at the bank, take what's missing and store what's above your amounts
 - `/rh reset`: put the window back in the middle of the screen
 
 ## Development
