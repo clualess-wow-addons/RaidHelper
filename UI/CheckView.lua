@@ -1,7 +1,7 @@
 local addonName, ns = ...
 
--- The check view (/rh): one line per item on the active list, missing ones first ("0/2" in red), with how many
--- more sit in your bank.
+-- The check view (/rh): one line per item on the active list, grouped under category headers in catalog
+-- order, missing ones first in each group ("0/2" in red), with how many more sit in your bank.
 local UI = ns.UI
 local MAX_ROWS = 14
 local SUMMARY_H = 26
@@ -20,6 +20,8 @@ local function createRow(list)
   row.name = UI.Text(row, 12, UI.TEXT, "LEFT")
   row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
   row.name:SetPoint("RIGHT", row.bank, "LEFT", -6, 0)
+  row.header = UI.Text(row, 10, UI.GREY, "LEFT")
+  row.header:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 2, 2)
   row:EnableMouse(true)
   row:SetScript("OnEnter", function(self) if self.itemID then UI.ShowTooltip(self, self.itemID) end end)
   row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -28,6 +30,19 @@ local function createRow(list)
 end
 
 local function fillRow(row, r)
+  -- a category header: small grey caps, nothing else
+  local isHeader = r.header ~= nil
+  row.header:SetShown(isHeader)
+  row.bg:SetShown(not isHeader)
+  row.icon:SetShown(not isHeader)
+  row.name:SetShown(not isHeader)
+  row.count:SetShown(not isHeader)
+  row.bank:SetShown(not isHeader)
+  if isHeader then
+    row.itemID = false
+    row.header:SetText(string.upper(r.header))
+    return
+  end
   row.itemID = r.id
   row.icon:SetTexture(r.icon)
   row.name:SetText(r.name)
@@ -74,7 +89,7 @@ function ns.CreateCheckView(parent)
     local c = total == 0 and UI.GREY or (missing == 0 and UI.GREEN or UI.RED)
     self.summary:SetTextColor(c[1], c[2], c[3], 1)
     self.detail:SetText(total == 1 and "1 item" or (total .. " items"))
-    local shown = self.list:SetData(rows)
+    local shown = self.list:SetData(ns.GroupByCategory(rows))
     self.list:SetHeight(self.list:HeightFor(shown))
     self.empty:SetShown(total == 0)
     local body = total == 0 and 18 or self.list:HeightFor(shown)

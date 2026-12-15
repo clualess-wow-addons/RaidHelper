@@ -148,6 +148,30 @@ function ns.CheckList(list)
   return short, missing, #list.items
 end
 
+-- rows grouped by catalog category in catalog order (items outside the catalog under "Other", last), each
+-- group after a { header = name } entry; inside a group rows keep their order (missing first)
+function ns.GroupByCategory(rows)
+  local order, groups, names = {}, {}, {}
+  for i, cat in ipairs(allCategories()) do order[cat.name] = i end
+  for _, r in ipairs(rows) do
+    local c = index()[r.id]
+    local name = c and c.category or "Other"
+    if not groups[name] then
+      groups[name] = {}
+      names[#names + 1] = name
+    end
+    local g = groups[name]
+    g[#g + 1] = r
+  end
+  table.sort(names, function(a, b) return (order[a] or math.huge) < (order[b] or math.huge) end)
+  local out = {}
+  for _, name in ipairs(names) do
+    out[#out + 1] = { header = name }
+    for _, r in ipairs(groups[name]) do out[#out + 1] = r end
+  end
+  return out
+end
+
 function ns.Summary(missing, total)
   if total == 0 then return "Empty list" end
   if missing == 0 then return "All set" end

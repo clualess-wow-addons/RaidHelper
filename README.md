@@ -7,7 +7,8 @@ carry, set how many of each, and type `/rh` to see what you're missing. For WoW 
 
 `/rh` opens a small window with every item on your list: what you have and what you want (`3/12`).
 
-- Missing items come first, in red; items you have enough of are greyed out below them.
+- Items are grouped by category (world buffs, key items, flasks, potions...), each under a header.
+- Inside each group, missing items come first, in red; items you have enough of are greyed out below them.
 - "+4 in bank" tells you when the rest is in your bank (after you've opened the bank this session).
 - The window updates as your bags change, so you can keep it open while you shop.
 - `/rh` again, the close button or Escape closes it.

@@ -70,3 +70,17 @@ rows = ns.CheckList(hs)
 check("variants counted together", rows[1].have, 2)
 check("variants counted in the bank too", rows[1].bank, 3)
 check("enough with variants", rows[1].ok, true)
+
+-- the check view groups rows by catalog category, in catalog order, with a header for each
+local g = L:Create("Grouped")
+L:Add(g, 12404, 5)  -- not in the catalog
+L:Add(g, 13446, 10) -- Potions
+L:Add(g, 13510, 2)  -- Flasks
+L:Add(g, 13444, 10) -- Potions
+F.world.bags = { [13446] = 10 }
+local shown = ns.GroupByCategory((ns.CheckList(g)))
+local parts = {}
+for _, e in ipairs(shown) do parts[#parts + 1] = e.header or tostring(e.id) end
+check("grouped in catalog order, Other last, missing first inside a group", table.concat(parts, ","),
+  "Flasks,13510,Potions,13444,13446,Other,12404")
+check("nothing on the list, nothing shown", #ns.GroupByCategory({}), 0)
