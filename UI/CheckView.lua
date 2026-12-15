@@ -1,0 +1,77 @@
+local addonName, ns = ...
+
+-- The check view (/rh): one line per item on the active list, missing ones first ("0/2" in red), with how many
+-- more sit in your bank.
+local UI = ns.UI
+local MAX_ROWS = 14
+local SUMMARY_H = 26
+
+local function createRow(list)
+  local row = CreateFrame("Frame", nil, list)
+  row.itemID = false
+  row.bg = UI.Tex(row, "BACKGROUND", 1, 1, 1, 0.04)
+  row.bg:SetAllPoints()
+  row.icon = UI.Icon(row, 16)
+  row.icon:SetPoint("LEFT", row, "LEFT", 1, 0)
+  row.count = UI.Text(row, 12, UI.TEXT, "RIGHT")
+  row.count:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+  row.bank = UI.Text(row, 10, UI.GREY, "RIGHT")
+  row.bank:SetPoint("RIGHT", row.count, "LEFT", -8, 0)
+  row.name = UI.Text(row, 12, UI.TEXT, "LEFT")
+  row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+  row.name:SetPoint("RIGHT", row.bank, "LEFT", -6, 0)
+  row:EnableMouse(true)
+  row:SetScript("OnEnter", function(self) if self.itemID then UI.ShowTooltip(self, self.itemID) end end)
+  row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  row:SetScript("OnReceiveDrag", function() ns.AddFromCursor() end)
+  return row
+end
+
+local function fillRow(row, r)
+  row.itemID = r.id
+  row.icon:SetTexture(r.icon)
+  row.name:SetText(r.name)
+  row.count:SetText(r.have .. "/" .. r.need)
+  local c = r.ok and UI.GREEN or UI.RED
+  row.count:SetTextColor(c[1], c[2], c[3], 1)
+  local n = r.ok and UI.GREY or UI.TEXT
+  row.name:SetTextColor(n[1], n[2], n[3], 1)
+  row.icon:SetDesaturated(r.ok)
+  if not r.ok and r.bank > 0 then
+    row.bank:SetText("+" .. r.bank .. " in bank")
+  else
+    row.bank:SetText("")
+  end
+end
+
+function ns.CreateCheckView(parent)
+  local view = CreateFrame("Frame", nil, parent)
+  view.summary = UI.Text(view, 13, UI.TEXT, "LEFT")
+  view.summary:SetPoint("TOPLEFT", view, "TOPLEFT", 2, -6)
+  view.detail = UI.Text(view, 10, UI.GREY, "RIGHT")
+  view.detail:SetPoint("TOPRIGHT", view, "TOPRIGHT", -2, -8)
+  view.list = UI.RowList(view, MAX_ROWS, createRow, fillRow)
+  view.list:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -SUMMARY_H)
+  view.list:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, -SUMMARY_H)
+  view.empty = UI.Text(view, 11, UI.GREY, "LEFT")
+  view.empty:SetPoint("TOPLEFT", view, "TOPLEFT", 2, -SUMMARY_H - 2)
+  view.empty:SetText("Click Edit to pick the consumables you want to carry.")
+  view:EnableMouse(true)
+  view:SetScript("OnReceiveDrag", function() ns.AddFromCursor() end)
+
+  function view:Refresh()
+    local rows, missing, total = ns.CheckList(ns.Lists:Active())
+    self.missing, self.total = missing, total
+    self.summary:SetText(ns.Summary(missing, total))
+    local c = total == 0 and UI.GREY or (missing == 0 and UI.GREEN or UI.RED)
+    self.summary:SetTextColor(c[1], c[2], c[3], 1)
+    self.detail:SetText(total == 1 and "1 item" or (total .. " items"))
+    local shown = self.list:SetData(rows)
+    self.list:SetHeight(self.list:HeightFor(shown))
+    self.empty:SetShown(total == 0)
+    local body = total == 0 and 18 or self.list:HeightFor(shown)
+    self:SetHeight(SUMMARY_H + body)
+  end
+
+  return view
+end

@@ -1,0 +1,43 @@
+# Raid Helper
+
+Never show up to raid short on consumables. Pick the flasks, potions, stones, food and anything else you want to
+carry, set how many of each, and type `/rh` to see what you're missing. For WoW Classic Era.
+
+## Checking
+
+`/rh` opens a small window with every item on your list: what you have and what you want (`3/12`).
+
+- Missing items come first, in red; items you have enough of are greyed out below them.
+- "+4 in bank" tells you when the rest is in your bank (after you've opened the bank this session).
+- The window updates as your bags change, so you can keep it open while you shop.
+- `/rh` again, the close button or Escape closes it.
+
+## Picking consumables
+
+Click **Edit** (or type `/rh edit`).
+
+- **Add items** on the right lists about 130 Classic Era raid consumables by type: flasks, elixirs, potions,
+  protection potions, food, weapon stones and oils, rogue poisons, scrolls, runes and healthstones, engineering
+  and class reagents. Search by name or type, click an item to add it with a suggested amount.
+- **Drag any item** from your bags onto your list to add something the built-in list doesn't have.
+- Set amounts with **-** / **+** (Shift for steps of 5) or type them in; **x** removes an item.
+- Improved Major Healthstones count as Major Healthstones.
+
+## Lists for each raid
+
+Click the list name in the header to switch lists, or to make a new one, rename, copy or delete one. Copy can take
+a list from any of your characters.
+
+**Use this list in** links a list to raids: entering Molten Core switches to your MC list, for example, and Raid
+Helper tells you in chat if anything is short. Each character has its own lists.
+
+## Commands
+
+- `/rh` (or `/raidhelper`): show or hide what you're missing
+- `/rh edit`: pick consumables and amounts
+- `/rh list <name>`: switch to another list
+- `/rh reset`: put the window back in the middle of the screen
+
+## Development
+
+`lua tests/run.lua` runs the offline tests against a fake client (`tests/fake.lua`).

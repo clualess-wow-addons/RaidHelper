@@ -1,0 +1,203 @@
+local ns = F.load("Catalog.lua", "Raids.lua", "Lists.lua", "Check.lua", "UI/Style.lua", "UI/CheckView.lua",
+  "UI/EditView.lua", "UI/Window.lua", "UI/Menu.lua", "Core.lua")
+local core = RaidHelperCoreFrame
+local function event(e, ...) F.run(core, "OnEvent", e, ...) end
+local function last() return F.printed[#F.printed] or "" end
+local W, L = ns.Window, ns.Lists
+
+-- loading: an other character's list already saved
+RaidHelperDB = { chars = { ["Fullbis - Firemaw"] = {
+  lists = { { name = "Rogue", items = { { id = 8928, qty = 20 } }, raids = {} } }, active = "Rogue" } } }
+event("ADDON_LOADED", "RaidHelper")
+event("PLAYER_LOGIN")
+check("bound to this character", L:CharKey(), "Fakecrits - Firemaw")
+check("/rh registered", SLASH_RAIDHELPER1, "/rh")
+check("bag changes watched", core:IsEventRegistered("BAG_UPDATE_DELAYED"), true)
+
+-- /rh with an empty list
+SlashCmdList.RAIDHELPER("")
+check("/rh opens the window", W:IsShown(), true)
+check("in the check view", W.mode, "check")
+local f = RaidHelperWindow
+check("Escape closes it", UISpecialFrames[1], "RaidHelperWindow")
+check("empty list summary", f.check.summary:GetText(), "Empty list")
+check("empty hint shown", f.check.empty:IsShown(), true)
+check("header shows the active list", f.header.list.label:GetText(), "Default")
+SlashCmdList.RAIDHELPER("")
+check("/rh again closes it", W:IsShown(), false)
+
+-- edit view: add from the catalog by clicking
+SlashCmdList.RAIDHELPER("edit")
+check("/rh edit opens the edit view", W.mode, "edit")
+check("mode button says Done", f.header.mode.label:GetText(), "Done")
+check("check view hidden", f.check:IsShown(), false)
+local cat, rows = f.edit.catalog, f.edit.list.rows
+check("catalog starts with a category", cat.rows[1].header:GetText(), "FLASKS")
+check("category rows have no icon", cat.rows[1].icon:IsShown(), false)
+F.run(cat.rows[2], "OnClick")
+local list = L:Active()
+check("clicked item added", list.items[1].id, 13510)
+check("with its suggested amount", list.items[1].qty, 1)
+check("catalog row now says on list", cat.rows[2].right:GetText(), "on list")
+check("catalog suggests amounts", cat.rows[3].right:GetText(), "+ 1")
+check("your list shows it", rows[1].name:GetText(), "Flask of the Titans")
+check("list title counts items", f.edit.listTitle:GetText(), "YOUR LIST  1 item")
+F.run(cat.rows[1], "OnClick")
+check("clicking a category adds nothing", #list.items, 1)
+F.run(cat.rows[2], "OnClick")
+check("clicking it again adds nothing", #list.items, 1)
+
+-- amounts: plus, minus, shift for 5, typing
+F.run(rows[1].plus, "OnClick")
+check("plus", list.items[1].qty, 2)
+F.world.shift = true
+F.run(rows[1].plus, "OnClick")
+check("shift-plus adds 5", list.items[1].qty, 7)
+F.world.shift = false
+F.run(rows[1].minus, "OnClick")
+check("minus", list.items[1].qty, 6)
+for _ = 1, 10 do F.run(rows[1].minus, "OnClick") end
+check("minus stops at 1", list.items[1].qty, 1)
+rows[1].qty:SetText("12")
+F.run(rows[1].qty, "OnEnterPressed")
+check("typed amount", list.items[1].qty, 12)
+check("box shows it", rows[1].qty:GetText(), "12")
+rows[1].qty:SetText("30")
+F.run(rows[1].qty, "OnEscapePressed")
+check("Escape keeps the old amount", list.items[1].qty, 12)
+check("Escape restores the box", rows[1].qty:GetText(), "12")
+
+-- search
+f.edit.search:SetText("mana pot")
+F.run(f.edit.search, "OnTextChanged")
+check("search: category first", cat.rows[1].header:GetText(), "POTIONS")
+local allMana = true
+for i = 2, 4 do if not cat.rows[i].name:GetText():find("Mana Potion", 1, true) then allMana = false end end
+check("search: only matching items", allMana, true)
+check("search: rest hidden", cat.rows[5] == nil or not cat.rows[5]:IsShown(), true)
+check("search hint hidden while typing", f.edit.search.hint:IsShown(), false)
+f.edit.search:SetText("")
+F.run(f.edit.search, "OnTextChanged")
+
+-- dragging items from your bags
+F.world.cursor = { "item", 19013 } -- an improved Major Healthstone
+F.run(f.edit.drop, "OnReceiveDrag")
+check("dropped item added as the plain healthstone", list.items[2].id, 9421)
+check("cursor cleared", F.world.cursor, nil)
+F.world.cursor = { "item", 12345 }
+F.run(f.edit.left, "OnMouseUp")
+check("clicking the list side with an item adds it", list.items[3].id, 12345)
+check("item not in the catalog: amount 1", list.items[3].qty, 1)
+F.world.cursor = { "item", 12345 }
+F.run(rows[1], "OnReceiveDrag")
+check("already on the list: not added twice", #list.items, 3)
+check("and it tells you", last():find("already on your list", 1, true) ~= nil, true)
+F.world.cursor = { "spell", 100 }
+F.run(f.edit.drop, "OnReceiveDrag")
+check("spells ignored", #list.items, 3)
+F.run(rows[3].remove, "OnClick")
+check("remove", #list.items, 2)
+
+-- check view: what's missing, with bank counts; bag changes redraw it
+F.world.bags = { [13510] = 3 }
+F.world.bank = { [13510] = 4 }
+F.run(f.header.mode, "OnClick")
+check("Done goes back to the check view", W.mode, "check")
+local cv = f.check
+check("summary", cv.summary:GetText(), "2 missing")
+check("summary in red", (cv.summary:GetTextColor()), 1)
+check("missing row", cv.list.rows[1].count:GetText(), "3/12")
+check("bank hint", cv.list.rows[1].bank:GetText(), "+4 in bank")
+check("count in red", (cv.list.rows[1].count:GetTextColor()), 1)
+check("no empty hint", cv.empty:IsShown(), false)
+local small = select(2, f:GetSize())
+F.world.bags = { [13510] = 12, [9421] = 1 }
+event("BAG_UPDATE_DELAYED")
+event("GET_ITEM_INFO_RECEIVED", 13510)
+check("redraw waits a moment", #F.timers, 1)
+F.flush()
+check("bag change refreshes", cv.summary:GetText(), "All set")
+check("all set in green", (cv.summary:GetTextColor()), 0.4)
+check("enough: no bank hint", cv.list.rows[1].bank:GetText(), "")
+check("window keeps its size for 2 rows", select(2, f:GetSize()), small)
+for i = 1, 20 do L:Add(list, 50000 + i, 1) end
+W:Refresh()
+check("long list: 14 rows, then scrolls", #cv.list.data, 22)
+check("long list: window grew", select(2, f:GetSize()) > small, true)
+F.run(cv.list, "OnMouseWheel", -1)
+check("wheel scrolls", cv.list.offset, 1)
+for i = 1, 20 do L:Remove(list, 50000 + i) end
+W:Refresh()
+
+-- the list menu: new list (with a name check), raids, copy from another character, rename, delete
+F.run(f.header.list, "OnClick")
+check("menu lists your lists", F.findMenu(F.menu, "Default").kind, "Radio")
+F.findMenu(F.menu, "New list").a()
+check("asks for a name", f.prompt:IsShown(), true)
+f.prompt.input:SetText("default")
+F.run(f.prompt.ok, "OnClick")
+check("taken name: still asking", f.prompt:IsShown(), true)
+check("taken name: says why", f.prompt.error:GetText(), "A list with that name already exists.")
+f.prompt.input:SetText("MC")
+F.run(f.prompt.input, "OnEnterPressed")
+check("new list made and active", L:Active().name, "MC")
+check("prompt closed", f.prompt:IsShown(), false)
+check("header shows it", f.header.list.label:GetText(), "MC")
+L:Add(L:Active(), 13446, 10)
+
+F.run(f.header.list, "OnClick")
+F.findMenu(F.menu, "Molten Core").b()
+check("MC linked to Molten Core", L:ForRaid(409).name, "MC")
+F.run(f.header.list, "OnClick")
+check("raid checkbox shows it", F.findMenu(F.menu, "Molten Core").a(), true)
+
+F.findMenu(F.menu, "Rogue").a()
+check("copy from Fullbis asks for a name", f.prompt.title:GetText(), "Copy \"Rogue\" from Fullbis as:")
+check("suggests the same name", f.prompt.input:GetText(), "Rogue")
+F.run(f.prompt.ok, "OnClick")
+check("copied and active", L:Active().name, "Rogue")
+check("copied items", L:Active().items[1].id, 8928)
+
+F.run(f.header.list, "OnClick")
+F.findMenu(F.menu, "Rename list").a()
+f.prompt.input:SetText("Poisons")
+F.run(f.prompt.ok, "OnClick")
+check("renamed", L:Active().name, "Poisons")
+F.run(f.header.list, "OnClick")
+F.findMenu(F.menu, "Delete list").a()
+check("delete asks without a name box", f.prompt.input:IsShown(), false)
+F.run(f.prompt.ok, "OnClick")
+check("deleted", L:Get("Poisons"), nil)
+F.run(f.header.list, "OnClick")
+F.findMenu(F.menu, "Default").b()
+check("menu switches lists", L:Active().name, "Default")
+
+-- entering Molten Core: switches to its list and reminds you of what's short
+F.world.instanceID, F.world.instanceType = 409, "raid"
+event("ZONE_CHANGED_NEW_AREA")
+check("switched to the MC list", L:Active().name, "MC")
+check("says so", last(), "|cff66ccffRaid Helper|r: using your MC list in Molten Core.")
+F.flush()
+check("reminder", last(), "|cff66ccffRaid Helper|r: 1 item is short on your MC list. Type /rh to see it.")
+local n = #F.printed
+event("PLAYER_ENTERING_WORLD")
+F.flush()
+check("same zone again: no repeat", #F.printed, n)
+
+-- other commands
+SlashCmdList.RAIDHELPER("list default")
+check("/rh list switches", L:Active().name, "Default")
+SlashCmdList.RAIDHELPER("list nope")
+check("/rh list unknown", last(), "|cff66ccffRaid Helper|r: no list named \"nope\".")
+SlashCmdList.RAIDHELPER("help")
+check("/rh help", last(), "|cff66ccffRaid Helper|r: /rh reset: put the window back in the middle")
+
+-- window position: kept by the top-left corner after a drag, reset puts it back
+f.GetLeft = function() return 400 end
+f.GetTop = function() return 700 end
+F.run(f.header, "OnDragStop")
+check("position saved by top-left", table.concat(ns.db.position, ","), "TOPLEFT,BOTTOMLEFT,400,700")
+SlashCmdList.RAIDHELPER("reset")
+check("reset forgets it", ns.db.position, nil)
+check("back in the middle", select(3, f:GetPoint()), "CENTER")
+check("close button", (function() F.run(f.header.close, "OnClick") return W:IsShown() end)(), false)

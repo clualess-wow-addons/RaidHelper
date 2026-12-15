@@ -1,0 +1,37 @@
+-- the built-in catalog and the toc: every item once, sane amounts, every Lua file loaded in order
+local ns = F.load("Catalog.lua", "Raids.lua")
+local seen, count, bad = {}, 0, {}
+for _, cat in ipairs(ns.CATALOG) do
+  check("category has a name: " .. tostring(cat.name), type(cat.name) == "string" and cat.name ~= "", true)
+  for _, it in ipairs(cat.items) do
+    count = count + 1
+    if seen[it.id] then bad[#bad + 1] = "duplicate " .. it.id end
+    seen[it.id] = true
+    if type(it.name) ~= "string" or it.name == "" then bad[#bad + 1] = "no name " .. it.id end
+    if type(it.qty) ~= "number" or it.qty < 1 or it.qty > 999 or it.qty % 1 ~= 0 then bad[#bad + 1] = "qty " .. it.id end
+  end
+end
+check("catalog has items", count > 100, true)
+check("catalog entries valid", table.concat(bad, "; "), "")
+for variant, plain in pairs(ns.SAME_ITEM) do
+  check("variant " .. variant .. " points at a catalog item", seen[plain], true)
+  check("variant " .. variant .. " not listed itself", seen[variant], nil)
+end
+check("seven raids", #ns.RAIDS, 7)
+check("raid name lookup", ns.RaidName(531), "Temple of Ahn'Qiraj")
+
+local toc, files = io.open("RaidHelper.toc"):read("a"), {}
+for line in toc:gmatch("[^\r\n]+") do
+  if not line:match("^##") and line:match("%S") then files[#files + 1] = (line:gsub("\\", "/")) end
+end
+check("toc loads Core last", files[#files], "Core.lua")
+local missing = {}
+for _, f in ipairs(files) do if not io.open(f) then missing[#missing + 1] = f end end
+check("every toc file exists", table.concat(missing, ","), "")
+local listed = {}
+for _, f in ipairs(files) do listed[f] = true end
+local p = io.popen("find . -name '*.lua' -not -path './tests/*' | sed 's#^./##'")
+local unlisted = {}
+for f in p:lines() do if not listed[f] then unlisted[#unlisted + 1] = f end end
+p:close()
+check("every addon file is in the toc", table.concat(unlisted, ","), "")
