@@ -115,7 +115,14 @@ C_Item = {
     if includeBank then n = n + (F.world.bank[id] or 0) end
     return n
   end,
-  GetItemMaxStackSize = function(id) return maxStack(id) end,
+  -- like the real client: the plain one takes an item location (a bag slot), not an item ID
+  GetItemMaxStackSize = function(location)
+    if type(location) ~= "table" then
+      error("bad argument #1 to 'GetItemMaxStackSize' (Usage: local stackSize = C_Item.GetItemMaxStackSize(itemLocation))")
+    end
+    return 1
+  end,
+  GetItemMaxStackSizeByID = function(id) return maxStack(id) end,
   GetItemFamily = function(id) return F.world.family[id] or 0 end,
   GetItemNameByID = function(id) return F.world.names[id] end,
   GetItemIconByID = function(id) return 1000000 + id end,

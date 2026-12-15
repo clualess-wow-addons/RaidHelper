@@ -68,9 +68,16 @@ local function fits(slot, itemID)
   return bit.band(C_Item.GetItemFamily(itemID) or 0, slot.family) ~= 0
 end
 
+-- how many fit in one stack (C_Item.GetItemMaxStackSize takes a bag slot, not an item ID)
+local function maxStack(id)
+  local n = C_Item.GetItemMaxStackSizeByID and C_Item.GetItemMaxStackSizeByID(id)
+  if not n and C_Item.GetItemInfo then n = select(8, C_Item.GetItemInfo(id)) end
+  return n or 1
+end
+
 -- where an item can go on a side: a stack of the same item with room first, then an empty slot that takes it
 local function target(slots, side, id)
-  local max = C_Item.GetItemMaxStackSize(id) or 1
+  local max = maxStack(id)
   for _, s in ipairs(slots) do
     if s.side == side and s.id == id and not s.locked and s.count < max then return s, max - s.count end
   end
