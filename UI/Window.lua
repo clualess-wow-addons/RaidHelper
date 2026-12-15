@@ -56,7 +56,9 @@ local function header(w)
   return h
 end
 
--- a small question over the body: a name to type in, or a yes/no; onOK(text) returns true, or nil and a reason
+-- a small question over the body: a name to type in, or a yes/no; onOK(text) returns true, or nil and a reason.
+-- A compact card on a dimmed body: title, box, then the buttons right under it on the right.
+local CARD_W, CARD_PAD, BOX_H, BTN_W, BTN_H = 300, 12, 24, 76, 22
 local function prompt(w)
   local p = CreateFrame("Frame", nil, w)
   p.opts = false
@@ -64,42 +66,69 @@ local function prompt(w)
   p:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", -1, 1)
   p:SetFrameLevel(w:GetFrameLevel() + 20)
   p:EnableMouse(true)
-  UI.Tex(p, "BACKGROUND", 0.07, 0.08, 0.10, 0.97):SetAllPoints()
-  p.title = UI.Text(p, 12, UI.TEXT, "LEFT")
-  p.title:SetPoint("TOPLEFT", p, "TOPLEFT", 10, -12)
-  p.title:SetPoint("RIGHT", p, "RIGHT", -10, 0)
-  p.input = CreateFrame("EditBox", nil, p)
-  p.input:SetSize(220, 20)
+  p.dim = UI.Tex(p, "BACKGROUND", 0.03, 0.035, 0.045, 0.85)
+  p.dim:SetAllPoints()
+
+  local card = CreateFrame("Frame", nil, p)
+  card:SetPoint("TOP", p, "TOP", 0, -CARD_PAD)
+  UI.Tex(card, "BACKGROUND", 0.11, 0.12, 0.145, 1):SetAllPoints()
+  UI.Border(card, 1, 1, 1, 0.1)
+  p.card = card
+
+  p.title = UI.Text(card, 12, UI.TEXT, "LEFT")
+  p.title:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -CARD_PAD)
+  p.title:SetPoint("RIGHT", card, "RIGHT", -CARD_PAD, 0)
+
+  p.input = CreateFrame("EditBox", nil, card)
+  p.input:SetHeight(BOX_H)
+  p.input:SetSize(CARD_W - 2 * CARD_PAD, BOX_H)
   p.input:SetPoint("TOPLEFT", p.title, "BOTTOMLEFT", 0, -8)
+  p.input:SetPoint("RIGHT", card, "RIGHT", -CARD_PAD, 0)
   p.input:SetAutoFocus(false)
   p.input:SetMaxLetters(ns.Lists.MAX_NAME)
   p.input:SetFont(UI.FONT, 12, "")
   p.input:SetTextColor(UI.TEXT[1], UI.TEXT[2], UI.TEXT[3], 1)
-  p.input:SetTextInsets(6, 6, 0, 0)
-  UI.Tex(p.input, "BACKGROUND", 0, 0, 0, 0.45):SetAllPoints()
-  p.error = UI.Text(p, 10, UI.RED, "LEFT")
-  p.ok = UI.Button(p, "OK", 70, 18, function() p:Accept() end)
-  p.cancel = UI.Button(p, "Cancel", 70, 18, function() p:Hide() end)
+  p.input:SetTextInsets(8, 8, 0, 0)
+  UI.Tex(p.input, "BACKGROUND", 0.04, 0.045, 0.055, 1):SetAllPoints()
+  p.input.border = UI.Border(p.input, 1, 1, 1, 0.14)
+  p.input:SetScript("OnEditFocusGained", function(box)
+    box.border:SetColor(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 1)
+  end)
+  p.input:SetScript("OnEditFocusLost", function(box) box.border:SetColor(1, 1, 1, 0.14) end)
+
+  p.ok = UI.Button(card, "OK", BTN_W, BTN_H, function() p:Accept() end, 11, true)
+  p.cancel = UI.Button(card, "Cancel", BTN_W, BTN_H, function() p:Hide() end, 11)
+  p.cancel:SetPoint("RIGHT", p.ok, "LEFT", -6, 0)
+  p.error = UI.Text(card, 10, UI.RED, "LEFT")
+  p.error:SetPoint("LEFT", card, "LEFT", CARD_PAD, 0)
+  p.error:SetPoint("RIGHT", p.cancel, "LEFT", -8, 0)
   p.input:SetScript("OnEnterPressed", function() p:Accept() end)
   p.input:SetScript("OnEscapePressed", function() p:Hide() end)
 
   function p:Ask(opts)
     self.opts = opts
+    local hasInput = opts.input ~= false
     self.title:SetText(opts.title)
-    self.input:SetShown(opts.input ~= false)
+    self.input:SetShown(hasInput)
     self.input:SetText(opts.text or "")
     self.error:SetText("")
     self.ok:SetLabel(opts.okText or "OK")
-    local below = opts.input ~= false and self.input or self.title
-    self.error:ClearAllPoints()
-    self.error:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -6)
-    self.error:SetPoint("RIGHT", self, "RIGHT", -10, 0)
+    -- the buttons sit under the box (or the question), flush with its right edge
     self.ok:ClearAllPoints()
-    self.ok:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -24)
-    self.cancel:ClearAllPoints()
-    self.cancel:SetPoint("LEFT", self.ok, "RIGHT", 6, 0)
+    if hasInput then
+      self.ok:SetPoint("TOPRIGHT", self.input, "BOTTOMRIGHT", 0, -10)
+    else
+      self.ok:SetPoint("TOPRIGHT", self.title, "BOTTOMRIGHT", 0, -12)
+    end
+    self.error:ClearAllPoints()
+    self.error:SetPoint("LEFT", self.card, "LEFT", CARD_PAD, 0)
+    self.error:SetPoint("RIGHT", self.cancel, "LEFT", -8, 0)
+    self.error:SetPoint("TOP", self.ok, "TOP", 0, -5)
+    local width = math.min(CARD_W, (w:GetWidth() or CARD_W) - 2 * (CARD_PAD + 1))
+    local height = CARD_PAD + 14 + (hasInput and (8 + BOX_H + 10) or 12) + BTN_H + CARD_PAD
+    self.card:SetSize(width, height)
     self:Show()
-    if opts.input ~= false then
+    if hasInput then
       self.input:SetFocus()
       self.input:HighlightText()
     else

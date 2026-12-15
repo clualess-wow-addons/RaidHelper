@@ -32,11 +32,39 @@ function UI.Tex(parent, layer, r, g, b, a)
   return t
 end
 
--- flat text button: dark plate, lighter on hover; onClick(button, mouseButton)
-function UI.Button(parent, label, width, height, onClick, size)
+UI.ACCENT = { 0.35, 0.7, 1 }
+
+-- a 1 px frame around f; border:SetColor(r, g, b, a) recolors it (border.color keeps the last color)
+function UI.Border(f, r, g, b, a)
+  local border = { lines = {} }
+  for i, edge in ipairs({ { "TOPLEFT", "TOPRIGHT", true }, { "BOTTOMLEFT", "BOTTOMRIGHT", true },
+    { "TOPLEFT", "BOTTOMLEFT", false }, { "TOPRIGHT", "BOTTOMRIGHT", false } }) do
+    local t = f:CreateTexture(nil, "BORDER")
+    t:SetTexture(WHITE)
+    t:SetPoint(edge[1], f, edge[1], 0, 0)
+    t:SetPoint(edge[2], f, edge[2], 0, 0)
+    if edge[3] then t:SetHeight(1) else t:SetWidth(1) end
+    border.lines[i] = t
+  end
+  function border:SetColor(cr, cg, cb, ca)
+    self.color = { cr, cg, cb, ca }
+    for _, t in ipairs(self.lines) do t:SetVertexColor(cr, cg, cb, ca) end
+  end
+  border:SetColor(r, g, b, a)
+  return border
+end
+
+-- flat text button: dark plate, lighter on hover; primary = the accent-filled main action.
+-- onClick(button, mouseButton)
+function UI.Button(parent, label, width, height, onClick, size, primary)
   local b = CreateFrame("Button", nil, parent)
   b:SetSize(width, height)
-  b.bg = UI.Tex(b, "BACKGROUND", 1, 1, 1, 0.06)
+  b.primary = primary == true
+  if primary then
+    b.bg = UI.Tex(b, "BACKGROUND", 0.2, 0.45, 0.75, 0.95)
+  else
+    b.bg = UI.Tex(b, "BACKGROUND", 1, 1, 1, 0.06)
+  end
   b.bg:SetAllPoints()
   b.hover = UI.Tex(b, "BORDER", 1, 1, 1, 0.1)
   b.hover:SetAllPoints()

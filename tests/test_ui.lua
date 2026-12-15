@@ -314,3 +314,28 @@ check("and closes the dropdown", ns.UI.menuPanels[1]:IsShown(), false)
 openMenu()
 F.run(f.header.close, "OnClick")
 check("closing the window closes the dropdown", ns.UI.menuPanels[1]:IsShown(), false)
+
+-- the name prompt: a compact card, buttons right under the box and aligned to its right edge
+SlashCmdList.RAIDHELPER("")
+openMenu()
+ns.UI.menuRoot.children[#L:All() + 3].a() -- "New list"
+local P = f.prompt
+check("prompt card shown", P.card:IsShown(), true)
+check("body dimmed behind the card", P.dim:IsShown(), true)
+local point, rel, relPoint, x, y = P.ok:GetPoint()
+check("main button under the box, right edges aligned", table.concat({ point, relPoint, x, y }, ","), "TOPRIGHT,BOTTOMRIGHT,0,-10")
+check("main button anchored to the box", rel, P.input)
+point, rel, relPoint, x = P.cancel:GetPoint()
+check("cancel just left of the main button", table.concat({ point, relPoint, x }, ","), "RIGHT,LEFT,-6")
+check("main button stands out", P.ok.primary, true)
+check("box as tall as a button row", select(2, P.input:GetSize()), 24)
+check("focused box gets the accent border", P.input.border.color[1], ns.UI.ACCENT[1])
+P.input:ClearFocus()
+check("unfocused box: plain faint border", P.input.border.color[1] == 1 and P.input.border.color[4] < 0.5, true)
+local tall = P.card:GetHeight()
+F.run(P.cancel, "OnClick")
+openMenu()
+ns.UI.menuRoot.children[#L:All() + 6].a() -- "Delete list"
+check("yes/no card is shorter", P.card:GetHeight() < tall, true)
+check("yes/no: buttons under the question", select(2, P.ok:GetPoint()), P.title)
+F.run(P.cancel, "OnClick")
