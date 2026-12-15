@@ -158,3 +158,27 @@ ns.CATALOG = {
 
 -- items that count as one: the talent-improved Major Healthstones count as the plain one
 ns.SAME_ITEM = { [19012] = 9421, [19013] = 9421 }
+
+-- World buffs: on your list they count when active on you or stored in a Chronoboon Displacer.
+-- spells: every spell ID of the buff (Blizzard gave the big three new IDs in 2021).
+-- boon: where the Supercharged Chronoboon Displacer aura keeps the stored time (index into aura.points;
+-- UnitAura return 15 + index); fortunes store their spell ID at BOON_FORTUNE_SPELL and time at BOON_FORTUNE_TIME.
+ns.BOON_AURA = 349981
+ns.BOON_FORTUNE_TIME, ns.BOON_FORTUNE_SPELL = 9, 10
+ns.WORLD_BUFFS = {
+  { key = "ony", name = "Rallying Cry of the Dragonslayer", spells = { 22888, 355363 }, boon = 5 },
+  { key = "rend", name = "Warchief's Blessing", spells = { 16609, 355366 }, boon = 6 },
+  { key = "zg", name = "Spirit of Zandalar", spells = { 24425, 355365 }, boon = 7 },
+  { key = "songflower", name = "Songflower Serenade", spells = { 15366 }, boon = 8 },
+  { key = "fengus", name = "Fengus' Ferocity", spells = { 22817 }, boon = 2 },
+  { key = "moldar", name = "Mol'dar's Moxie", spells = { 22818 }, boon = 3 },
+  { key = "slipkik", name = "Slip'kik's Savvy", spells = { 22820 }, boon = 4 },
+  { key = "dmf_damage", name = "Sayge's Dark Fortune of Damage", spells = { 23768 }, fortune = true },
+  { key = "dmf_agility", name = "Sayge's Dark Fortune of Agility", spells = { 23736 }, fortune = true },
+  { key = "dmf_strength", name = "Sayge's Dark Fortune of Strength", spells = { 23735 }, fortune = true },
+  { key = "dmf_stamina", name = "Sayge's Dark Fortune of Stamina", spells = { 23737 }, fortune = true },
+  { key = "dmf_intelligence", name = "Sayge's Dark Fortune of Intelligence", spells = { 23766 }, fortune = true },
+  { key = "dmf_spirit", name = "Sayge's Dark Fortune of Spirit", spells = { 23738 }, fortune = true },
+  { key = "dmf_armor", name = "Sayge's Dark Fortune of Armor", spells = { 23767 }, fortune = true },
+  { key = "dmf_resistance", name = "Sayge's Dark Fortune of Resistance", spells = { 23769 }, fortune = true },
+}

@@ -19,6 +19,9 @@ Click **Edit** (or type `/rh edit`).
 - **Add items** on the right lists about 130 Classic Era raid consumables by type: flasks, elixirs, potions,
   protection potions, food, weapon stones and oils, rogue poisons, scrolls, runes and healthstones, engineering
   and class reagents. Search by name or type, click an item to add it with a suggested amount.
+- **World buffs** are at the top of the list: Rallying Cry, Warchief's Blessing, Spirit of Zandalar,
+  Songflower, the three Dire Maul buffs and every Sayge's Dark Fortune. They count as there when they're on you
+  ("Active") or stored in your Chronoboon Displacer ("Booned").
 - **Drag any item** from your bags onto your list to add something the built-in list doesn't have.
 - Set amounts with **-** / **+** (Shift for steps of 5) or type them in; **x** removes an item.
 - Improved Major Healthstones count as Major Healthstones.
@@ -29,7 +32,7 @@ Click the list name in the header to switch lists, or to make a new one, rename,
 a list from any of your characters.
 
 **Use this list in** links a list to raids: entering Molten Core switches to your MC list, for example, and Raid
-Helper tells you in chat if anything is short. Each character has its own lists.
+Helper tells you in chat if anything is missing. Each character has its own lists.
 
 ## Commands
 

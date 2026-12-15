@@ -38,8 +38,7 @@ local function remind()
   local list = ns.Lists:Active()
   local _, missing = ns.CheckList(list)
   if missing > 0 then
-    say(("%d %s on your %s list. Type /rh to see %s."):format(missing, missing == 1 and "item is short" or "items are short",
-      list.name, missing == 1 and "it" or "them"))
+    say(("%d missing on your %s list. Type /rh to see what."):format(missing, list.name))
   end
 end
 
@@ -93,11 +92,13 @@ frame:SetScript("OnEvent", function(_, event, arg1)
     SLASH_RAIDHELPER1, SLASH_RAIDHELPER2 = "/rh", "/raidhelper"
     SlashCmdList.RAIDHELPER = slash
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED",
-      "GET_ITEM_INFO_RECEIVED", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED" }) do
+      "GET_ITEM_INFO_RECEIVED", "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED", "UNIT_AURA" }) do
       frame:RegisterEvent(e)
     end
   elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
     onZone()
+  elseif event == "UNIT_AURA" and arg1 ~= "player" then
+    return
   else
     queueRefresh()
   end

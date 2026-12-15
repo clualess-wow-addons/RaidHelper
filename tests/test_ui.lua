@@ -38,8 +38,11 @@ check("/rh edit opens the edit view", W.mode, "edit")
 check("mode button says Done", f.header.mode.label:GetText(), "Done")
 check("check view hidden", f.check:IsShown(), false)
 local cat, rows = f.edit.catalog, f.edit.list.rows
-check("catalog starts with a category", cat.rows[1].header:GetText(), "FLASKS")
+check("catalog starts with world buffs", cat.rows[1].header:GetText(), "WORLD BUFFS")
 check("category rows have no icon", cat.rows[1].icon:IsShown(), false)
+f.edit.search:SetText("flask")
+F.run(f.edit.search, "OnTextChanged")
+check("searching for flasks", cat.rows[1].header:GetText(), "FLASKS")
 F.run(cat.rows[2], "OnClick")
 local list = L:Active()
 check("clicked item added", list.items[1].id, 13510)
@@ -186,7 +189,7 @@ event("ZONE_CHANGED_NEW_AREA")
 check("switched to the MC list", L:Active().name, "MC")
 check("says so", last(), "|cff66ccffRaid Helper|r: using your MC list in Molten Core.")
 F.flush()
-check("reminder", last(), "|cff66ccffRaid Helper|r: 1 item is short on your MC list. Type /rh to see it.")
+check("reminder", last(), "|cff66ccffRaid Helper|r: 1 missing on your MC list. Type /rh to see what.")
 local n = #F.printed
 event("PLAYER_ENTERING_WORLD")
 F.flush()
@@ -339,3 +342,43 @@ ns.UI.menuRoot.children[#L:All() + 6].a() -- "Delete list"
 check("yes/no card is shorter", P.card:GetHeight() < tall, true)
 check("yes/no: buttons under the question", select(2, P.ok:GetPoint()), P.title)
 F.run(P.cancel, "OnClick")
+
+-- world buffs in the window
+P = f.prompt
+SlashCmdList.RAIDHELPER("edit")
+local wb = L:Create("Buffs")
+L:SetActive("Buffs")
+f.edit.search:SetText("")
+F.run(f.edit.search, "OnTextChanged")
+F.run(cat.rows[2], "OnClick") -- Rallying Cry of the Dragonslayer
+F.run(cat.rows[4], "OnClick") -- Spirit of Zandalar
+check("world buff added", wb.items[1].id, "buff:ony")
+check("catalog: world buff row offers an add", cat.rows[3].right:GetText(), "+")
+check("catalog: added world buff on list", cat.rows[2].right:GetText(), "on list")
+local brow = f.edit.list.rows[1]
+check("world buff row: no amount box", brow.qty:IsShown(), false)
+check("world buff row: no -/+", brow.minus:IsShown() or brow.plus:IsShown(), false)
+check("world buff row: can be removed", brow.remove:IsShown(), true)
+F.run(brow, "OnEnter")
+check("world buff tooltip is the spell", GameTooltip._SpellByID and GameTooltip._SpellByID[1], 22888)
+F.world.bags = {}
+F.world.auras = { [24425] = {} }
+F.run(f.header.mode, "OnClick")
+local crow = cv.list.rows
+check("missing world buff says so", crow[1].count:GetText(), "Missing")
+check("missing in red", (crow[1].count:GetTextColor()), 1)
+check("active world buff", crow[2].count:GetText(), "Active")
+check("active in green", (crow[2].count:GetTextColor()), 0.4)
+F.world.auras = { [349981] = { points = { 0, 0, 0, 0, 4000, 0, 0, 0, 0, 0, 0, 0, 0 } } }
+event("UNIT_AURA", "player")
+F.flush()
+check("booned world buff", crow[1].count:GetText() == "Booned" or crow[2].count:GetText() == "Booned", true)
+check("buff changes refresh the window", cv.summary:GetText(), "1 missing")
+check("buffs watched", core:IsEventRegistered("UNIT_AURA"), true)
+event("UNIT_AURA", "target")
+check("other units' buffs ignored", #F.timers, 0)
+F.world.instanceID, F.world.instanceType = 469, "raid"
+L:SetRaid(wb, 469, true)
+event("ZONE_CHANGED_NEW_AREA")
+F.flush()
+check("raid reminder counts world buffs", last(), "|cff66ccffRaid Helper|r: 1 missing on your Buffs list. Type /rh to see what.")

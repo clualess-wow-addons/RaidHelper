@@ -35,3 +35,25 @@ local unlisted = {}
 for f in p:lines() do if not listed[f] then unlisted[#unlisted + 1] = f end end
 p:close()
 check("every addon file is in the toc", table.concat(unlisted, ","), "")
+
+-- world buffs: unique keys and spells, one stored-time place each (fortunes share theirs)
+local keys, spells, places, wbBad = {}, {}, {}, {}
+for _, b in ipairs(ns.WORLD_BUFFS) do
+  if keys[b.key] then wbBad[#wbBad + 1] = "key " .. b.key end
+  keys[b.key] = true
+  if #b.spells == 0 then wbBad[#wbBad + 1] = "no spell " .. b.key end
+  for _, s in ipairs(b.spells) do
+    if spells[s] then wbBad[#wbBad + 1] = "spell " .. s end
+    spells[s] = true
+  end
+  if b.fortune then
+    if b.boon then wbBad[#wbBad + 1] = "fortune with a place " .. b.key end
+  else
+    if type(b.boon) ~= "number" or places[b.boon] or b.boon == ns.BOON_FORTUNE_TIME or b.boon == ns.BOON_FORTUNE_SPELL then
+      wbBad[#wbBad + 1] = "place " .. b.key
+    end
+    places[b.boon or 0] = true
+  end
+end
+check("world buffs valid", table.concat(wbBad, "; "), "")
+check("15 world buffs", #ns.WORLD_BUFFS, 15)

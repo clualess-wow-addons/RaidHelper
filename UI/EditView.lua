@@ -104,6 +104,14 @@ local function fillListRow(row, it)
   row.itemID = it.id
   row.icon:SetTexture(ns.ItemIcon(it.id))
   row.name:SetText(ns.ItemName(it.id))
+  -- a world buff is there or not: no amount to set
+  local buff = ns.IsBuff(it.id)
+  row.minus:SetShown(not buff)
+  box:SetShown(not buff)
+  row.plus:SetShown(not buff)
+  row.name:ClearAllPoints()
+  row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+  row.name:SetPoint("RIGHT", buff and row.remove or row.minus, "LEFT", -6, 0)
   if not box:HasFocus() then box:SetText(tostring(it.qty)) end
 end
 
@@ -158,7 +166,7 @@ local function fillCatalogRow(row, entry)
     row.right:SetText("on list")
     row.right:SetTextColor(UI.GREEN[1], UI.GREEN[2], UI.GREEN[3], 1)
   else
-    row.right:SetText("+ " .. it.qty)
+    row.right:SetText(it.buff and "+" or ("+ " .. it.qty))
     row.right:SetTextColor(UI.GREY[1], UI.GREY[2], UI.GREY[3], 1)
   end
 end

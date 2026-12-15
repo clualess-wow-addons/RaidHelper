@@ -81,7 +81,9 @@ end
 
 function UI.ShowTooltip(owner, textOrItem)
   GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
-  if type(textOrItem) == "number" then
+  if ns.IsBuff and ns.IsBuff(textOrItem) then
+    GameTooltip:SetSpellByID(ns.BuffSpell(textOrItem))
+  elseif type(textOrItem) == "number" then
     GameTooltip:SetHyperlink("item:" .. textOrItem)
   else
     GameTooltip:SetText(textOrItem)

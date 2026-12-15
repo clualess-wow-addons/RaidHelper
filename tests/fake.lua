@@ -2,7 +2,8 @@
 -- World layout:
 --   bags[itemID] = count in your bags, bank[itemID] = count in your bank (counted only with includeBank),
 --   names[itemID] = name the client knows (nil = not cached yet), instanceID, instanceType ("none"/"raid"/...),
---   cursor = { "item", itemID } (what you're dragging), character = { name, realm }, frames (CreateFrame calls)
+--   cursor = { "item", itemID } (what you're dragging), character = { name, realm }, frames (CreateFrame calls),
+--   auras[spellId] = aura data of your buffs, spellNames[spellId] = client spell name
 local F = {}
 
 function F.reset()
@@ -10,6 +11,7 @@ function F.reset()
   F.world = {
     bags = {}, bank = {}, names = {}, instanceID = 0, instanceType = "none", cursor = nil,
     character = { "Fakecrits", "Firemaw" }, frames = 0, now = 100, requested = {},
+    auras = {}, spellNames = {},
   }
 end
 F.reset()
@@ -29,6 +31,17 @@ C_Item = {
   GetItemIconByID = function(id) return 1000000 + id end,
   RequestLoadItemDataByID = function(id) F.world.requested[id] = true end,
 }
+-- ---------- spells and your buffs ----------
+-- auras[spellId] = aura data (e.g. { points = {...} }) for a buff on you
+C_UnitAuras = { GetPlayerAuraBySpellID = function(id)
+  local a = F.world.auras[id]
+  if a then a.spellId = id return a end
+end }
+C_Spell = {
+  GetSpellName = function(id) return F.world.spellNames[id] end,
+  GetSpellTexture = function(id) return 2000000 + id end,
+}
+
 GetCursorInfo = function() local c = F.world.cursor if c then return c[1], c[2] end end
 ClearCursor = function() F.world.cursor = nil end
 GetCurrentKeyBoardFocus = function() return F.world.focus end

@@ -31,8 +31,14 @@ local function fillRow(row, r)
   row.itemID = r.id
   row.icon:SetTexture(r.icon)
   row.name:SetText(r.name)
-  row.count:SetText(r.have .. "/" .. r.need)
   local c = r.ok and UI.GREEN or UI.RED
+  if r.buff then
+    -- world buffs: on you, stored in a Chronoboon, or not there
+    row.count:SetText(r.state == "active" and "Active" or (r.state == "booned" and "Booned" or "Missing"))
+    if r.state == "booned" then c = UI.ACCENT end
+  else
+    row.count:SetText(r.have .. "/" .. r.need)
+  end
   row.count:SetTextColor(c[1], c[2], c[3], 1)
   local n = r.ok and UI.GREY or UI.TEXT
   row.name:SetTextColor(n[1], n[2], n[3], 1)
