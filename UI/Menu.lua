@@ -20,7 +20,7 @@ end
 local function askCopy(src, from)
   ns.Window:Prompt({
     title = "Copy \"" .. src.name .. "\"" .. (from and (" from " .. from) or "") .. " as:",
-    text = src.name .. (from and "" or " copy"),
+    text = L:FreeName(src.name .. (from and "" or " copy")),
     okText = "Copy",
     onOK = function(name) return copyList(src, name) end,
   })
@@ -37,11 +37,12 @@ function ns.ShowListMenu(owner)
       end)
     end
     root:CreateDivider()
-    local active = L:Active()
+    -- callbacks read the active list when clicked: a zone change can switch it while the menu is open
     root:CreateButton("New list", function()
       ns.Window:Prompt({ title = "Name of the new list:", okText = "Create", onOK = newList })
     end)
     root:CreateButton("Rename list", function()
+      local active = L:Active()
       ns.Window:Prompt({
         title = "Rename \"" .. active.name .. "\" to:", text = active.name, okText = "Rename",
         onOK = function(name) return L:Rename(active, name) end,
@@ -59,6 +60,7 @@ function ns.ShowListMenu(owner)
       end
     end
     root:CreateButton("Delete list", function()
+      local active = L:Active()
       ns.Window:Prompt({
         title = "Delete \"" .. active.name .. "\"?", input = false, okText = "Delete",
         onOK = function() return L:Delete(active) end,
@@ -68,7 +70,8 @@ function ns.ShowListMenu(owner)
     local raids = root:CreateButton("Use this list in")
     for _, raid in ipairs(ns.RAIDS) do
       local id = raid.id
-      raids:CreateCheckbox(raid.name, function() return active.raids[id] == true end, function()
+      raids:CreateCheckbox(raid.name, function() return L:Active().raids[id] == true end, function()
+        local active = L:Active()
         L:SetRaid(active, id, not active.raids[id])
       end)
     end

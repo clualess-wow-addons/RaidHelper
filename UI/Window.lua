@@ -67,11 +67,12 @@ local function prompt(w)
   UI.Tex(p, "BACKGROUND", 0.07, 0.08, 0.10, 0.97):SetAllPoints()
   p.title = UI.Text(p, 12, UI.TEXT, "LEFT")
   p.title:SetPoint("TOPLEFT", p, "TOPLEFT", 10, -12)
+  p.title:SetPoint("RIGHT", p, "RIGHT", -10, 0)
   p.input = CreateFrame("EditBox", nil, p)
   p.input:SetSize(220, 20)
   p.input:SetPoint("TOPLEFT", p.title, "BOTTOMLEFT", 0, -8)
   p.input:SetAutoFocus(false)
-  p.input:SetMaxLetters(40)
+  p.input:SetMaxLetters(ns.Lists.MAX_NAME)
   p.input:SetFont(UI.FONT, 12, "")
   p.input:SetTextColor(UI.TEXT[1], UI.TEXT[2], UI.TEXT[3], 1)
   p.input:SetTextInsets(6, 6, 0, 0)
@@ -92,6 +93,7 @@ local function prompt(w)
     local below = opts.input ~= false and self.input or self.title
     self.error:ClearAllPoints()
     self.error:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -6)
+    self.error:SetPoint("RIGHT", self, "RIGHT", -10, 0)
     self.ok:ClearAllPoints()
     self.ok:SetPoint("TOPLEFT", below, "BOTTOMLEFT", 0, -24)
     self.cancel:ClearAllPoints()
@@ -100,6 +102,9 @@ local function prompt(w)
     if opts.input ~= false then
       self.input:SetFocus()
       self.input:HighlightText()
+    else
+      local focus = GetCurrentKeyBoardFocus()
+      if focus then focus:ClearFocus() end -- keys mustn't go to a box hidden behind the prompt
     end
   end
 
@@ -128,6 +133,11 @@ function Window:Create()
   w:SetClampedToScreen(true)
   w:SetFrameStrata("MEDIUM")
   w:SetToplevel(true)
+  -- the whole window takes clicks and dropped items, so nothing falls through to the world (or to the
+  -- "destroy this item?" prompt when you let go of a dragged item over an empty spot)
+  w:EnableMouse(true)
+  w:SetScript("OnReceiveDrag", function() ns.AddFromCursor() end)
+  w:SetScript("OnMouseUp", function() ns.AddFromCursor() end)
   w:Hide()
   UISpecialFrames[#UISpecialFrames + 1] = "RaidHelperWindow"
   self.frame = w

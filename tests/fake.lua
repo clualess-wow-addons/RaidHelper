@@ -31,6 +31,7 @@ C_Item = {
 }
 GetCursorInfo = function() local c = F.world.cursor if c then return c[1], c[2] end end
 ClearCursor = function() F.world.cursor = nil end
+GetCurrentKeyBoardFocus = function() return F.world.focus end
 
 -- ---------- character, zone ----------
 UnitName = function(t) if t == "player" then return F.world.character[1] end end
@@ -126,8 +127,23 @@ frameMeta = { __index = function(self, k)
   end end
   if k == "GetFrameLevel" then return function(s) local v = rawget(s, "_FrameLevel") return v and v[1] or 1 end end
   if k == "HasFocus" then return function(s) return rawget(s, "_focus") == true end end
-  if k == "SetFocus" then return function(s) rawset(s, "_focus", true) end end
-  if k == "ClearFocus" then return function(s) rawset(s, "_focus", false) end end
+  -- focus like the client: one box at a time, gained/lost scripts fire
+  if k == "SetFocus" then return function(s)
+    if F.world.focus == s then return end
+    if F.world.focus then F.world.focus:ClearFocus() end
+    rawset(s, "_focus", true)
+    F.world.focus = s
+    local fn = s._scripts.OnEditFocusGained
+    if fn then fn(s) end
+  end end
+  if k == "ClearFocus" then return function(s)
+    if rawget(s, "_focus") ~= true then return end
+    rawset(s, "_focus", false)
+    if F.world.focus == s then F.world.focus = nil end
+    local fn = s._scripts.OnEditFocusLost
+    if fn then fn(s) end
+  end end
+  if k == "HighlightText" then return function(s) rawset(s, "_highlighted", true) end end
   if type(k) == "string" and k:sub(1, 3) == "Set" then
     local field = "_" .. k:sub(4)
     return function(s, ...) rawset(s, field, { ... }) end

@@ -7,6 +7,7 @@ local Lists = {}
 ns.Lists = Lists
 
 local MAX_QTY = 999
+Lists.MAX_NAME = 40
 local db, char, charKey
 
 local function newList(name)
@@ -62,6 +63,17 @@ local function checkName(name, except)
   local other = Lists:Get(name)
   if other and other ~= except then return nil, "A list with that name already exists." end
   return name
+end
+
+-- base if it's free, otherwise base with a number; always within MAX_NAME characters
+function Lists:FreeName(base)
+  base = strtrim(base or ""):sub(1, self.MAX_NAME)
+  if base ~= "" and not self:Get(base) then return base end
+  for i = 2, 999 do
+    local tail = " " .. i
+    local name = strtrim(base:sub(1, self.MAX_NAME - #tail)) .. tail
+    if not self:Get(name) then return name end
+  end
 end
 
 function Lists:Create(name)

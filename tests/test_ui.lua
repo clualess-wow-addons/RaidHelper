@@ -58,10 +58,12 @@ F.run(rows[1].minus, "OnClick")
 check("minus", list.items[1].qty, 6)
 for _ = 1, 10 do F.run(rows[1].minus, "OnClick") end
 check("minus stops at 1", list.items[1].qty, 1)
+rows[1].qty:SetFocus()
 rows[1].qty:SetText("12")
 F.run(rows[1].qty, "OnEnterPressed")
 check("typed amount", list.items[1].qty, 12)
 check("box shows it", rows[1].qty:GetText(), "12")
+rows[1].qty:SetFocus()
 rows[1].qty:SetText("30")
 F.run(rows[1].qty, "OnEscapePressed")
 check("Escape keeps the old amount", list.items[1].qty, 12)
@@ -201,3 +203,96 @@ SlashCmdList.RAIDHELPER("reset")
 check("reset forgets it", ns.db.position, nil)
 check("back in the middle", select(3, f:GetPoint()), "CENTER")
 check("close button", (function() F.run(f.header.close, "OnClick") return W:IsShown() end)(), false)
+
+-- ===== review fixes =====
+SlashCmdList.RAIDHELPER("edit")
+L:SetActive("Default")
+list = L:Active()
+for i = 1, 20 do L:Add(list, 60000 + i, 2) end
+W:Refresh()
+rows = f.edit.list.rows
+local box = rows[1].qty
+local firstID = rows[1].itemID
+
+-- typing selects the old amount, so a new number replaces it
+box:SetFocus()
+check("focus selects the amount", rawget(box, "_highlighted"), true)
+
+-- a box with focus stays with its item when the rows move (scroll, list switch)
+box:SetText("33")
+F.run(f.edit.list, "OnMouseWheel", -1)
+check("scroll: typed amount kept for its own item", L:Qty(list, firstID), 33)
+check("scroll: the row's new item untouched", L:Qty(list, rows[1].itemID), list.items[2].qty)
+check("scroll: box lets go of focus", box:HasFocus(), false)
+check("scroll: box shows the new item's amount", box:GetText(), tostring(list.items[2].qty))
+F.run(f.edit.list, "OnMouseWheel", 1)
+
+-- removing a row while its box has focus really removes it
+local row3 = rows[3]
+local id3 = row3.itemID
+row3.qty:SetFocus()
+row3.qty:SetText("9")
+F.run(row3.remove, "OnClick")
+check("remove with focus: gone", L:Qty(list, id3), 0)
+
+-- +/- on the focused row act on the latest amount
+local row2 = rows[2]
+row2.qty:SetFocus()
+row2.qty:SetText("7")
+F.run(row2.plus, "OnClick")
+check("plus after typing: typed amount + 1", L:Qty(list, row2.itemID), 8)
+
+-- an empty box is a cancel, not a delete; 0 means 1
+local id1 = rows[1].itemID
+local before = L:Qty(list, id1)
+rows[1].qty:SetFocus()
+rows[1].qty:SetText("")
+F.run(rows[1].qty, "OnEnterPressed")
+check("empty box: item kept", L:Qty(list, id1), before)
+check("empty box: old amount shown again", rows[1].qty:GetText(), tostring(before))
+rows[1].qty:SetFocus()
+rows[1].qty:SetText("0")
+F.run(rows[1].qty, "OnEnterPressed")
+check("0 typed: amount 1, item kept", L:Qty(list, id1), 1)
+rows[1].qty:SetFocus()
+rows[1].qty:SetText("15")
+f.edit.search:SetFocus()
+check("clicking elsewhere commits the amount", L:Qty(list, id1), 15)
+f.edit.search:ClearFocus()
+
+-- the whole window takes dropped items (no click-through to the world, no destroy-item prompt)
+F.world.cursor = { "item", 70001 }
+F.run(f, "OnReceiveDrag")
+check("drop anywhere on the window adds it", L:Qty(list, 70001), 1)
+F.world.cursor = { "item", 70002 }
+F.run(f, "OnMouseUp")
+check("click-place anywhere on the window adds it", L:Qty(list, 70002), 1)
+check("cursor emptied", F.world.cursor, nil)
+
+-- a yes/no prompt takes keyboard focus away from hidden boxes
+f.edit.search:SetFocus()
+F.run(f.header.list, "OnClick")
+F.findMenu(F.menu, "Delete list").a()
+check("yes/no prompt: no box keeps focus", GetCurrentKeyBoardFocus(), nil)
+F.run(f.prompt.cancel, "OnClick")
+
+-- copy suggestions stay within the name limit and free
+local long = L:Create(string.rep("a", 38))
+F.run(f.header.list, "OnClick")
+F.findMenu(F.menu, "Copy a list").children[#L:All()].a()
+local suggestion = f.prompt.input:GetText()
+check("long copy name: fits", #suggestion <= 40, true)
+check("long copy name: free", L:Get(suggestion), nil)
+F.run(f.prompt.ok, "OnClick")
+check("long copy made", L:Active().name, suggestion)
+L:Delete(L:Active())
+L:Delete(long)
+
+-- menu actions use the list that is active when you click, not when the menu opened
+L:SetActive("Default")
+F.run(f.header.list, "OnClick")
+local renameItem = F.findMenu(F.menu, "Rename list")
+L:SetActive("MC")
+renameItem.a()
+check("rename asks about the current list", f.prompt.title:GetText(), "Rename \"MC\" to:")
+F.run(f.prompt.cancel, "OnClick")

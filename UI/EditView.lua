@@ -15,6 +15,33 @@ local function step()
 end
 
 -- ---------- your list ----------
+-- An amount box remembers the item and list it was opened on, and writes only to that item (never adds one).
+-- Empty text cancels; 0 means 1 (the x button removes).
+local function commit(box)
+  local id, list = box.editID, box.editList
+  box.editID, box.editList = false, false
+  if not id or not list or box:GetText() == "" then return end
+  if ns.Lists:Qty(list, id) > 0 then ns.Lists:SetQty(list, id, math.max(1, box:GetNumber())) end
+end
+
+-- commit a focused amount box and let go of focus without a second commit
+local function release(box)
+  if not box:HasFocus() then return end
+  box.applying = true
+  commit(box)
+  box:ClearFocus()
+  box.applying = false
+end
+
+local function rowButton(row, label, onClick)
+  return UI.Button(row, label, 16, 16, function(self)
+    local r = self:GetParent()
+    release(r.qty)
+    onClick(ns.Lists:Active(), r.itemID)
+    refresh()
+  end)
+end
+
 local function createListRow(list)
   local row = CreateFrame("Frame", nil, list)
   row.itemID = false
@@ -22,17 +49,10 @@ local function createListRow(list)
   row.bg:SetAllPoints()
   row.icon = UI.Icon(row, 16)
   row.icon:SetPoint("LEFT", row, "LEFT", 1, 0)
-  row.remove = UI.Button(row, "x", 16, 16, function(self)
-    ns.Lists:Remove(ns.Lists:Active(), self:GetParent().itemID)
-    refresh()
-  end)
+  row.remove = rowButton(row, "x", function(l, id) ns.Lists:Remove(l, id) end)
   row.remove:SetPoint("RIGHT", row, "RIGHT", -2, 0)
   row.remove.tooltip = "Remove from the list"
-  row.plus = UI.Button(row, "+", 16, 16, function(self)
-    local list, id = ns.Lists:Active(), self:GetParent().itemID
-    ns.Lists:SetQty(list, id, ns.Lists:Qty(list, id) + step())
-    refresh()
-  end)
+  row.plus = rowButton(row, "+", function(l, id) ns.Lists:SetQty(l, id, ns.Lists:Qty(l, id) + step()) end)
   row.plus:SetPoint("RIGHT", row.remove, "LEFT", -6, 0)
   row.qty = CreateFrame("EditBox", nil, row)
   row.qty:SetSize(30, 16)
@@ -45,25 +65,26 @@ local function createListRow(list)
   row.qty:SetTextColor(UI.TEXT[1], UI.TEXT[2], UI.TEXT[3], 1)
   row.qty.bg = UI.Tex(row.qty, "BACKGROUND", 0, 0, 0, 0.45)
   row.qty.bg:SetAllPoints()
-  local function apply(box)
-    local id = box:GetParent().itemID
-    if id then ns.Lists:SetQty(ns.Lists:Active(), id, box:GetNumber()) end
-    box:ClearFocus()
+  row.qty.editID, row.qty.editList, row.qty.applying = false, false, false
+  row.qty:SetScript("OnEditFocusGained", function(box)
+    box.editID, box.editList = box:GetParent().itemID, ns.Lists:Active()
+    box:HighlightText()
+  end)
+  row.qty:SetScript("OnEnterPressed", function(box)
+    release(box)
     refresh()
-  end
-  row.qty:SetScript("OnEnterPressed", apply)
-  row.qty:SetScript("OnEditFocusLost", function(box) if box.applying then return end box.applying = true apply(box) box.applying = nil end)
+  end)
+  row.qty:SetScript("OnEditFocusLost", function(box)
+    if box.applying then return end
+    commit(box)
+    refresh()
+  end)
   row.qty:SetScript("OnEscapePressed", function(box)
-    box:SetText(tostring(ns.Lists:Qty(ns.Lists:Active(), box:GetParent().itemID)))
-    box.applying = true
-    box:ClearFocus()
-    box.applying = nil
-  end)
-  row.minus = UI.Button(row, "-", 16, 16, function(self)
-    local list, id = ns.Lists:Active(), self:GetParent().itemID
-    ns.Lists:SetQty(list, id, math.max(1, ns.Lists:Qty(list, id) - step()))
+    box.editID, box.editList = false, false -- discard
+    release(box)
     refresh()
   end)
+  row.minus = rowButton(row, "-", function(l, id) ns.Lists:SetQty(l, id, math.max(1, ns.Lists:Qty(l, id) - step())) end)
   row.minus:SetPoint("RIGHT", row.qty, "LEFT", -2, 0)
   row.name = UI.Text(row, 12, UI.TEXT, "LEFT")
   row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
@@ -77,10 +98,13 @@ local function createListRow(list)
 end
 
 local function fillListRow(row, it)
+  local box = row.qty
+  -- the row now shows another item (scroll, list switch): finish the edit on the old one first
+  if box:HasFocus() and (box.editID ~= it.id or box.editList ~= ns.Lists:Active()) then release(box) end
   row.itemID = it.id
   row.icon:SetTexture(ns.ItemIcon(it.id))
   row.name:SetText(ns.ItemName(it.id))
-  if not row.qty:HasFocus() then row.qty:SetText(tostring(it.qty)) end
+  if not box:HasFocus() then box:SetText(tostring(it.qty)) end
 end
 
 -- ---------- catalog ----------
