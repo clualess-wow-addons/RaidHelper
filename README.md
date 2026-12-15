@@ -25,7 +25,7 @@ Click **Edit** (or type `/rh edit`).
 - **Key items** follow: Onyxia Scale Cloak, Drakefire Amulet, Aqual and Eternal Quintessence, frost wands and
   weapons for Viscidus, and a Qiraji Resonating Crystal entry that any of the five colors satisfies.
 - **Nature resistance** gear for Huhuran (AQ40): the Cenarion Circle crafted pieces (Sylvan, Bramblewood,
-  Sandstalker, Ironvine, Gaea's Embrace...) and nature resistance drops, by armor type plus any-class pieces.
+  Sandstalker, Ironvine, Gaea's Embrace...) and nature resistance drops, by armor type plus any-class pieces. Resistance gear is level 50 and up.
 - **Frost resistance** gear for Sapphiron comes last: the Glacial, Polar, Icy Scale and Icebane sets (cloth,
   leather, mail, plate) plus cloaks, necks, rings and other pieces any class can wear. Gear you're wearing counts
   ("worn").

@@ -65,3 +65,18 @@ check("15 world buffs", #ns.WORLD_BUFFS, 15)
 check("key items include the Onyxia cloak and the Drakefire Amulet", seen[15138] == true and seen[16309] == true, true)
 check("frost resistance for every armor type plus any class", #ns.GEAR, 5)
 check("nature resistance for every armor type plus any class", #ns.GEAR_NATURE, 5)
+
+-- resistance gear: level 50 and up only (level = the item's required level, when it has one)
+local low, withLevel = {}, 0
+for _, group in ipairs({ ns.GEAR_NATURE, ns.GEAR }) do
+  for _, cat in ipairs(group) do
+    for _, it in ipairs(cat.items) do
+      if it.level then
+        withLevel = withLevel + 1
+        if it.level < 50 then low[#low + 1] = it.name end
+      end
+    end
+  end
+end
+check("resistance gear records required levels", withLevel > 70, true)
+check("no resistance gear below level 50", table.concat(low, ", "), "")
