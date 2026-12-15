@@ -1,8 +1,9 @@
 -- the built-in catalog and the toc: every item once, sane amounts, every Lua file loaded in order
-local ns = F.load("Catalog.lua", "Gear.lua", "Raids.lua")
+local ns = F.load("Catalog.lua", "Gear.lua", "GearNature.lua", "Raids.lua")
 local seen, count, bad = {}, 0, {}
 local cats = { ns.KEY_ITEMS }
 for _, c in ipairs(ns.CATALOG) do cats[#cats + 1] = c end
+for _, c in ipairs(ns.GEAR_NATURE) do cats[#cats + 1] = c end
 for _, c in ipairs(ns.GEAR) do cats[#cats + 1] = c end
 for _, cat in ipairs(cats) do
   check("category has a name: " .. tostring(cat.name), type(cat.name) == "string" and cat.name ~= "", true)
@@ -63,3 +64,4 @@ check("15 world buffs", #ns.WORLD_BUFFS, 15)
 
 check("key items include the Onyxia cloak and the Drakefire Amulet", seen[15138] == true and seen[16309] == true, true)
 check("frost resistance for every armor type plus any class", #ns.GEAR, 5)
+check("nature resistance for every armor type plus any class", #ns.GEAR_NATURE, 5)

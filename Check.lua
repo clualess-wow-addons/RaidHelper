@@ -17,6 +17,7 @@ local function allCategories()
   end
   if ns.KEY_ITEMS then categories[#categories + 1] = ns.KEY_ITEMS end
   for _, cat in ipairs(ns.CATALOG or {}) do categories[#categories + 1] = cat end
+  for _, cat in ipairs(ns.GEAR_NATURE or {}) do categories[#categories + 1] = cat end -- AQ40 before Naxx
   for _, cat in ipairs(ns.GEAR or {}) do categories[#categories + 1] = cat end
   return categories
 end

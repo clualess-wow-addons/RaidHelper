@@ -2,13 +2,15 @@
 local ns = {}
 ns.CATALOG = { { name = "Flasks", items = { { id = 13510, name = "Flask of the Titans", qty = 1 } } } }
 ns.KEY_ITEMS = { name = "Key items", items = { { id = 15138, name = "Onyxia Scale Cloak", qty = 1 } } }
+ns.GEAR_NATURE = { { name = "Nature resistance: leather", items = { { id = 20295, name = "Blue Dragonscale Leggings", qty = 1 } } } }
 ns.GEAR = { { name = "Frost resistance: plate", items = { { id = 22699, name = "Icebane Breastplate", qty = 1 } } } }
 assert(loadfile("Lists.lua"))("RaidHelper", ns)
 assert(loadfile("Check.lua"))("RaidHelper", ns)
 local all = ns.SearchCatalog("")
 local headers = {}
 for _, e in ipairs(all) do if e.header then headers[#headers + 1] = e.header end end
-check("order: key items, consumables, frost resistance", table.concat(headers, ","), "Key items,Flasks,Frost resistance: plate")
+check("order: key items, consumables, nature then frost resistance", table.concat(headers, ","),
+  "Key items,Flasks,Nature resistance: leather,Frost resistance: plate")
 check("gear found by search", ns.SearchCatalog("icebane")[2].item.id, 22699)
 check("search by group name", #ns.SearchCatalog("frost resistance"), 2)
 check("gear in the catalog index", ns.CatalogItem(15138).category, "Key items")

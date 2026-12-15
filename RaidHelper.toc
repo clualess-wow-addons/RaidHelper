@@ -8,6 +8,7 @@
 
 Catalog.lua
 Gear.lua
+GearNature.lua
 Raids.lua
 Lists.lua
 Check.lua

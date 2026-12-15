@@ -1,4 +1,4 @@
-local ns = F.load("Catalog.lua", "Gear.lua", "Raids.lua", "Lists.lua", "Check.lua", "UI/Style.lua", "UI/Dropdown.lua", "UI/CheckView.lua",
+local ns = F.load("Catalog.lua", "Gear.lua", "GearNature.lua", "Raids.lua", "Lists.lua", "Check.lua", "UI/Style.lua", "UI/Dropdown.lua", "UI/CheckView.lua",
   "UI/EditView.lua", "UI/Window.lua", "UI/Menu.lua", "Core.lua")
 local core = RaidHelperCoreFrame
 local function event(e, ...) F.run(core, "OnEvent", e, ...) end
