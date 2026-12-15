@@ -43,7 +43,9 @@ local function fillRow(row, r)
   local n = r.ok and UI.GREY or UI.TEXT
   row.name:SetTextColor(n[1], n[2], n[3], 1)
   row.icon:SetDesaturated(r.ok)
-  if not r.ok and r.bank > 0 then
+  if r.equipped then
+    row.bank:SetText("worn")
+  elseif not r.ok and r.bank > 0 then
     row.bank:SetText("+" .. r.bank .. " in bank")
   else
     row.bank:SetText("")

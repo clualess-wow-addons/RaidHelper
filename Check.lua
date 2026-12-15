@@ -3,7 +3,7 @@ local addonName, ns = ...
 -- Counting what you carry against a list, item names and icons, and searching the built-in catalog.
 local QUESTION_MARK = 134400
 
--- the catalog's categories: world buffs (as "buff:<key>" entries) first, then the items
+-- the catalog's categories: world buffs (as "buff:<key>" entries), key items, consumables, then gear
 local categories
 local function allCategories()
   if categories then return categories end
@@ -15,7 +15,9 @@ local function allCategories()
     end
     categories[1] = { name = "World buffs", items = items }
   end
+  if ns.KEY_ITEMS then categories[#categories + 1] = ns.KEY_ITEMS end
   for _, cat in ipairs(ns.CATALOG or {}) do categories[#categories + 1] = cat end
+  for _, cat in ipairs(ns.GEAR or {}) do categories[#categories + 1] = cat end
   return categories
 end
 
@@ -25,7 +27,7 @@ local function index()
   byID = {}
   for _, cat in ipairs(allCategories()) do
     for _, it in ipairs(cat.items) do
-      byID[it.id] = { id = it.id, name = it.name, qty = it.qty, category = cat.name, buff = it.buff }
+      byID[it.id] = { id = it.id, name = it.name, qty = it.qty, category = cat.name, buff = it.buff, group = it.group }
     end
   end
   return byID
@@ -103,10 +105,11 @@ function ns.ItemName(id)
     local c = index()[id]
     return C_Spell.GetSpellName(c.buff.spells[1]) or c.name
   end
+  local c = index()[id]
+  if c and c.group then return c.name end -- "any of these" entries keep their own name
   local name = C_Item.GetItemNameByID(id)
   if name then return name end
   C_Item.RequestLoadItemDataByID(id)
-  local c = index()[id]
   return c and c.name or ("Item " .. id)
 end
 
@@ -129,8 +132,11 @@ function ns.CheckList(list)
     else
     local have = count(it.id)
     local withBank = math.max(have, count(it.id, true))
+    -- gear you're wearing isn't in your bags but you have it
+    local equipped = C_Item.IsEquippedItem(it.id) == true
+    if equipped and have < 1 then have = 1 end
     local row = {
-      id = it.id, name = ns.ItemName(it.id), icon = ns.ItemIcon(it.id),
+      id = it.id, name = ns.ItemName(it.id), icon = ns.ItemIcon(it.id), equipped = equipped,
       need = it.qty, have = have, bank = math.max(0, withBank - have), ok = have >= it.qty,
     }
     if row.ok then done[#done + 1] = row else short[#short + 1] = row end

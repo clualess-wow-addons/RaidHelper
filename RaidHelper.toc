@@ -7,6 +7,7 @@
 ## X-Curse-Project-ID: 
 
 Catalog.lua
+Gear.lua
 Raids.lua
 Lists.lua
 Check.lua

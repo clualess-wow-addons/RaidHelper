@@ -22,6 +22,11 @@ Click **Edit** (or type `/rh edit`).
 - **World buffs** are at the top of the list: Rallying Cry, Warchief's Blessing, Spirit of Zandalar,
   Songflower, the three Dire Maul buffs and every Sayge's Dark Fortune. They count as there when they're on you
   ("Active") or stored in your Chronoboon Displacer ("Booned").
+- **Key items** follow: Onyxia Scale Cloak, Drakefire Amulet, Aqual and Eternal Quintessence, frost wands and
+  weapons for Viscidus, and a Qiraji Resonating Crystal entry that any of the five colors satisfies.
+- **Frost resistance** gear for Sapphiron comes last: the Glacial, Polar, Icy Scale and Icebane sets (cloth,
+  leather, mail, plate) plus cloaks, necks, rings and other pieces any class can wear. Gear you're wearing counts
+  ("worn").
 - **Drag any item** from your bags onto your list to add something the built-in list doesn't have.
 - Set amounts with **-** / **+** (Shift for steps of 5) or type them in; **x** removes an item.
 - Improved Major Healthstones count as Major Healthstones.

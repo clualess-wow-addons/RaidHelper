@@ -1,4 +1,4 @@
-local ns = F.load("Catalog.lua", "Raids.lua", "Lists.lua", "Check.lua", "UI/Style.lua", "UI/Dropdown.lua", "UI/CheckView.lua",
+local ns = F.load("Catalog.lua", "Gear.lua", "Raids.lua", "Lists.lua", "Check.lua", "UI/Style.lua", "UI/Dropdown.lua", "UI/CheckView.lua",
   "UI/EditView.lua", "UI/Window.lua", "UI/Menu.lua", "Core.lua")
 local core = RaidHelperCoreFrame
 local function event(e, ...) F.run(core, "OnEvent", e, ...) end
@@ -382,3 +382,17 @@ L:SetRaid(wb, 469, true)
 event("ZONE_CHANGED_NEW_AREA")
 F.flush()
 check("raid reminder counts world buffs", last(), "|cff66ccffRaid Helper|r: 1 missing on your Buffs list. Type /rh to see what.")
+
+-- worn gear shows as worn
+local gear = L:Create("Gear")
+L:SetActive("Gear")
+L:Add(gear, 15138, 1)
+F.world.equipped = { [15138] = true }
+SlashCmdList.RAIDHELPER("")
+SlashCmdList.RAIDHELPER("")
+check("worn gear counted", cv.list.rows[1].count:GetText(), "1/1")
+check("worn hint", cv.list.rows[1].bank:GetText(), "worn")
+F.world.equipped = {}
+W:Refresh()
+check("not worn: missing", cv.list.rows[1].count:GetText(), "0/1")
+check("no worn hint", cv.list.rows[1].bank:GetText(), "")

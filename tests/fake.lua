@@ -3,7 +3,8 @@
 --   bags[itemID] = count in your bags, bank[itemID] = count in your bank (counted only with includeBank),
 --   names[itemID] = name the client knows (nil = not cached yet), instanceID, instanceType ("none"/"raid"/...),
 --   cursor = { "item", itemID } (what you're dragging), character = { name, realm }, frames (CreateFrame calls),
---   auras[spellId] = aura data of your buffs, spellNames[spellId] = client spell name
+--   auras[spellId] = aura data of your buffs, spellNames[spellId] = client spell name,
+--   equipped[itemID] = true for gear you're wearing (bag counts don't include it)
 local F = {}
 
 function F.reset()
@@ -11,7 +12,7 @@ function F.reset()
   F.world = {
     bags = {}, bank = {}, names = {}, instanceID = 0, instanceType = "none", cursor = nil,
     character = { "Fakecrits", "Firemaw" }, frames = 0, now = 100, requested = {},
-    auras = {}, spellNames = {},
+    auras = {}, spellNames = {}, equipped = {},
   }
 end
 F.reset()
@@ -30,6 +31,7 @@ C_Item = {
   GetItemNameByID = function(id) return F.world.names[id] end,
   GetItemIconByID = function(id) return 1000000 + id end,
   RequestLoadItemDataByID = function(id) F.world.requested[id] = true end,
+  IsEquippedItem = function(id) return F.world.equipped[id] == true end,
 }
 -- ---------- spells and your buffs ----------
 -- auras[spellId] = aura data (e.g. { points = {...} }) for a buff on you
