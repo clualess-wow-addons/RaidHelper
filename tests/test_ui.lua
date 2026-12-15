@@ -402,3 +402,35 @@ F.world.equipped = {}
 W:Refresh()
 check("not worn: missing", cv.list.rows[2].count:GetText(), "0/1")
 check("no worn hint", cv.list.rows[2].bank:GetText(), "")
+
+-- "Missing only" checkbox in the check view
+local mo = L:Create("Filter")
+L:SetActive("Filter")
+L:Add(mo, 13510, 2) -- flask: missing
+L:Add(mo, 13446, 5) -- healing: enough
+L:Add(mo, 9421, 1)  -- healthstone: enough
+F.world.bags = { [13510] = 1, [13446] = 5, [9421] = 1 }
+F.world.equipped = {}
+W:Show("check")
+local box = cv.missingOnly
+check("checkbox off by default", box.checked, false)
+check("checkbox label", box.label:GetText(), "Missing only")
+check("all items shown", #cv.list.data, 6) -- 3 headers, 3 items
+F.run(box, "OnClick")
+check("checkbox on", box.checked, true)
+check("setting saved", ns.db.missingOnly, true)
+check("check mark shown", box.mark:IsShown(), true)
+check("only missing rows", #cv.list.data, 2)
+check("header kept for a group with missing items", cv.list.data[1].header, "Flasks")
+check("the missing item", cv.list.data[2].id, 13510)
+check("summary still counts everything", cv.summary:GetText(), "1 missing")
+F.world.bags[13510] = 2
+W:Refresh()
+check("nothing missing: no rows", #cv.list.data, 0)
+check("nothing missing: says so", cv.empty:IsShown() and cv.empty:GetText(), "Nothing missing.")
+W:Hide()
+W:Show("check")
+check("checkbox remembered", cv.missingOnly.checked, true)
+F.run(box, "OnClick")
+check("off again: everything", #cv.list.data, 6)
+check("empty hint gone", cv.empty:IsShown(), false)

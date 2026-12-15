@@ -91,6 +91,37 @@ function UI.ShowTooltip(owner, textOrItem)
   GameTooltip:Show()
 end
 
+-- a small flat checkbox with a label; onToggle(checked) runs on click. SetChecked(on) sets it quietly.
+function UI.Checkbox(parent, label, onToggle)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetHeight(16)
+  b.checked = false
+  b.box = CreateFrame("Frame", nil, b)
+  b.box:SetSize(12, 12)
+  b.box:SetPoint("LEFT", b, "LEFT", 0, 0)
+  UI.Tex(b.box, "BACKGROUND", 0.04, 0.045, 0.055, 1):SetAllPoints()
+  b.border = UI.Border(b.box, 1, 1, 1, 0.22)
+  b.mark = UI.Tex(b.box, "ARTWORK", UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 1)
+  b.mark:SetSize(6, 6)
+  b.mark:SetPoint("CENTER", b.box, "CENTER", 0, 0)
+  b.mark:Hide()
+  b.label = UI.Text(b, 10, UI.GREY, "LEFT")
+  b.label:SetPoint("LEFT", b.box, "RIGHT", 5, 0)
+  b.label:SetText(label)
+  b:SetWidth(12 + 5 + (b.label:GetStringWidth() or 60))
+  function b:SetChecked(on)
+    self.checked = on == true
+    self.mark:SetShown(self.checked)
+  end
+  b:SetScript("OnEnter", function(self) self.border:SetColor(UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 0.8) end)
+  b:SetScript("OnLeave", function(self) self.border:SetColor(1, 1, 1, 0.22) end)
+  b:SetScript("OnClick", function(self)
+    self:SetChecked(not self.checked)
+    onToggle(self.checked)
+  end)
+  return b
+end
+
 -- an item icon with the default zoom (crops the icon border)
 function UI.Icon(parent, size)
   local t = parent:CreateTexture(nil, "ARTWORK")

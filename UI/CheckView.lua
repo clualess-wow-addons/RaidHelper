@@ -71,14 +71,20 @@ function ns.CreateCheckView(parent)
   local view = CreateFrame("Frame", nil, parent)
   view.summary = UI.Text(view, 13, UI.TEXT, "LEFT")
   view.summary:SetPoint("TOPLEFT", view, "TOPLEFT", 2, -6)
+  -- hide what you already have enough of (remembered)
+  view.missingOnly = UI.Checkbox(view, "Missing only", function(on)
+    ns.db.missingOnly = on
+    view:Refresh()
+  end)
+  view.missingOnly:SetPoint("TOPRIGHT", view, "TOPRIGHT", -2, -6)
   view.detail = UI.Text(view, 10, UI.GREY, "RIGHT")
-  view.detail:SetPoint("TOPRIGHT", view, "TOPRIGHT", -2, -8)
+  view.detail:SetPoint("RIGHT", view.missingOnly, "LEFT", -12, 0)
   view.list = UI.RowList(view, MAX_ROWS, createRow, fillRow)
   view.list:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -SUMMARY_H)
   view.list:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, -SUMMARY_H)
   view.empty = UI.Text(view, 11, UI.GREY, "LEFT")
   view.empty:SetPoint("TOPLEFT", view, "TOPLEFT", 2, -SUMMARY_H - 2)
-  view.empty:SetText("Click Edit to pick the consumables you want to carry.")
+
   view:EnableMouse(true)
   view:SetScript("OnReceiveDrag", function() ns.AddFromCursor() end)
 
@@ -89,10 +95,22 @@ function ns.CreateCheckView(parent)
     local c = total == 0 and UI.GREY or (missing == 0 and UI.GREEN or UI.RED)
     self.summary:SetTextColor(c[1], c[2], c[3], 1)
     self.detail:SetText(total == 1 and "1 item" or (total .. " items"))
+    local missingOnly = ns.db.missingOnly == true
+    self.missingOnly:SetChecked(missingOnly)
+    if missingOnly then
+      local short = {}
+      for _, r in ipairs(rows) do if not r.ok then short[#short + 1] = r end end
+      rows = short
+    end
     local shown = self.list:SetData(ns.GroupByCategory(rows))
     self.list:SetHeight(self.list:HeightFor(shown))
-    self.empty:SetShown(total == 0)
-    local body = total == 0 and 18 or self.list:HeightFor(shown)
+    if total == 0 then
+      self.empty:SetText("Click Edit to pick the consumables you want to carry.")
+    else
+      self.empty:SetText("Nothing missing.")
+    end
+    self.empty:SetShown(shown == 0)
+    local body = shown == 0 and 18 or self.list:HeightFor(shown)
     self:SetHeight(SUMMARY_H + body)
   end
 
