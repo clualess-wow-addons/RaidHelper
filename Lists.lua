@@ -1,7 +1,7 @@
 local addonName, ns = ...
 
 -- Your consumable lists, saved account-wide per character (so you can copy another character's list).
--- RaidHelperDB.chars["Name - Realm"] = { lists = { { name, items = { { id, qty } }, raids = { [instanceID] = true } } },
+-- RaidPrepDB.chars["Name - Realm"] = { lists = { { name, items = { { id, qty } }, raids = { [instanceID] = true } } },
 --                                        active = "<list name>" }
 local Lists = {}
 ns.Lists = Lists

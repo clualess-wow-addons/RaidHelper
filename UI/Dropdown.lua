@@ -1,6 +1,6 @@
 local addonName, ns = ...
 
--- A flat dropdown menu in Raid Helper's own style, used instead of the game's stock menu look.
+-- A flat dropdown menu in Raid Prep's own style, used instead of the game's stock menu look.
 -- Same building calls as MenuUtil: UI.OpenMenu(owner, function(owner, root) root:CreateRadio(...) end) with
 -- CreateTitle(text), CreateRadio(text, isSelected, setSelected), CreateCheckbox(text, isSelected, toggle),
 -- CreateButton(text, onClick) (a button with children is a submenu) and CreateDivider().

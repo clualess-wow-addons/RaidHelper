@@ -1,13 +1,13 @@
 local addonName, ns = ...
 
--- Saved data, /rh, dropping items from your bags, and switching lists when you enter a raid.
-local frame = CreateFrame("Frame", "RaidHelperCoreFrame")
+-- Saved data, /rp, dropping items from your bags, and switching lists when you enter a raid.
+local frame = CreateFrame("Frame", "RaidPrepCoreFrame")
 local lastInstance, refreshQueued
 local bankOpenedAt, lastBagUpdate = 0, 0
 local QUIET, MAX_SETTLE = 0.5, 3 -- seconds
 
 local function say(msg)
-  DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffRaid Helper|r: " .. msg)
+  DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffRaid Prep|r: " .. msg)
 end
 ns.Say = say
 
@@ -40,7 +40,7 @@ local function remind()
   local list = ns.Lists:Active()
   local _, missing = ns.CheckList(list)
   if missing > 0 then
-    say(("%d missing on your %s list. Type /rh to see what."):format(missing, list.name))
+    say(("%d missing on your %s list. Type /rp to see what."):format(missing, list.name))
   end
 end
 
@@ -83,11 +83,11 @@ local function waitForBank()
 end
 
 local HELP = {
-  "/rh: show what you're missing (again to close)",
-  "/rh edit: pick consumables and amounts",
-  "/rh list <name>: switch to another list",
-  "/rh bank: at the bank, take what's missing and store what's above your amounts",
-  "/rh reset: put the window back in the middle",
+  "/rp: show what you're missing (again to close)",
+  "/rp edit: pick consumables and amounts",
+  "/rp list <name>: switch to another list",
+  "/rp bank: at the bank, take what's missing and store what's above your amounts",
+  "/rp reset: put the window back in the middle",
 }
 
 local function slash(msg)
@@ -118,12 +118,12 @@ frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
 frame:SetScript("OnEvent", function(_, event, arg1, arg2)
   if event == "ADDON_LOADED" and arg1 == addonName then
-    RaidHelperDB = type(RaidHelperDB) == "table" and RaidHelperDB or {}
-    ns.db = RaidHelperDB
+    RaidPrepDB = type(RaidPrepDB) == "table" and RaidPrepDB or {}
+    ns.db = RaidPrepDB
   elseif event == "PLAYER_LOGIN" then
     ns.Lists:Bind(ns.db, UnitName("player") .. " - " .. GetRealmName())
-    SLASH_RAIDHELPER1, SLASH_RAIDHELPER2 = "/rh", "/raidhelper"
-    SlashCmdList.RAIDHELPER = slash
+    SLASH_RAIDPREP1, SLASH_RAIDPREP2 = "/rp", "/raidprep"
+    SlashCmdList.RAIDPREP = slash
     ns.Bank.onChange = function() ns.Window:Refresh() end
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED",
       "GET_ITEM_INFO_RECEIVED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "UNIT_AURA", "UI_ERROR_MESSAGE", "BAG_UPDATE" }) do

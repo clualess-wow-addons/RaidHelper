@@ -1,40 +1,40 @@
 local ns = F.load("Catalog.lua", "Gear.lua", "GearNature.lua", "Raids.lua", "Lists.lua", "Check.lua", "Bank.lua", "UI/Style.lua", "UI/Dropdown.lua", "UI/CheckView.lua",
   "UI/EditView.lua", "UI/Window.lua", "UI/Menu.lua", "Core.lua")
-local core = RaidHelperCoreFrame
+local core = RaidPrepCoreFrame
 local function event(e, ...) F.run(core, "OnEvent", e, ...) end
 local function last() return F.printed[#F.printed] or "" end
 local W, L = ns.Window, ns.Lists
 
 -- loading: an other character's list already saved
-RaidHelperDB = { chars = { ["Fullbis - Firemaw"] = {
+RaidPrepDB = { chars = { ["Fullbis - Firemaw"] = {
   lists = { { name = "Rogue", items = { { id = 8928, qty = 20 } }, raids = {} } }, active = "Rogue" } } }
-event("ADDON_LOADED", "RaidHelper")
+event("ADDON_LOADED", "RaidPrep")
 event("PLAYER_LOGIN")
 check("bound to this character", L:CharKey(), "Fakecrits - Firemaw")
-check("/rh registered", SLASH_RAIDHELPER1, "/rh")
+check("/rp registered", SLASH_RAIDPREP1, "/rp")
 check("bag changes watched", core:IsEventRegistered("BAG_UPDATE_DELAYED"), true)
 
--- /rh with an empty list
-SlashCmdList.RAIDHELPER("")
-check("/rh opens the window", W:IsShown(), true)
+-- /rp with an empty list
+SlashCmdList.RAIDPREP("")
+check("/rp opens the window", W:IsShown(), true)
 check("in the check view", W.mode, "check")
-local f = RaidHelperWindow
+local f = RaidPrepWindow
 -- opens the list picker fresh (as a player would after the last menu closed) and returns its description
 local function openMenu()
   ns.UI.CloseMenu()
   F.run(f.header.list, "OnClick")
   return ns.UI.menuRoot
 end
-check("Escape closes it", UISpecialFrames[1], "RaidHelperWindow")
+check("Escape closes it", UISpecialFrames[1], "RaidPrepWindow")
 check("empty list summary", f.check.summary:GetText(), "Empty list")
 check("empty hint shown", f.check.empty:IsShown(), true)
 check("header shows the active list", f.header.list.label:GetText(), "Default")
-SlashCmdList.RAIDHELPER("")
-check("/rh again closes it", W:IsShown(), false)
+SlashCmdList.RAIDPREP("")
+check("/rp again closes it", W:IsShown(), false)
 
 -- edit view: add from the catalog by clicking
-SlashCmdList.RAIDHELPER("edit")
-check("/rh edit opens the edit view", W.mode, "edit")
+SlashCmdList.RAIDPREP("edit")
+check("/rp edit opens the edit view", W.mode, "edit")
 check("mode button says Done", f.header.mode.label:GetText(), "Done")
 check("check view hidden", f.check:IsShown(), false)
 local cat, rows = f.edit.catalog, f.edit.list.rows
@@ -191,34 +191,34 @@ check("menu switches lists", L:Active().name, "Default")
 F.world.instanceID, F.world.instanceType = 409, "raid"
 event("ZONE_CHANGED_NEW_AREA")
 check("switched to the MC list", L:Active().name, "MC")
-check("says so", last(), "|cff66ccffRaid Helper|r: using your MC list in Molten Core.")
+check("says so", last(), "|cff66ccffRaid Prep|r: using your MC list in Molten Core.")
 F.flush()
-check("reminder", last(), "|cff66ccffRaid Helper|r: 1 missing on your MC list. Type /rh to see what.")
+check("reminder", last(), "|cff66ccffRaid Prep|r: 1 missing on your MC list. Type /rp to see what.")
 local n = #F.printed
 event("PLAYER_ENTERING_WORLD")
 F.flush()
 check("same zone again: no repeat", #F.printed, n)
 
 -- other commands
-SlashCmdList.RAIDHELPER("list default")
-check("/rh list switches", L:Active().name, "Default")
-SlashCmdList.RAIDHELPER("list nope")
-check("/rh list unknown", last(), "|cff66ccffRaid Helper|r: no list named \"nope\".")
-SlashCmdList.RAIDHELPER("help")
-check("/rh help", last(), "|cff66ccffRaid Helper|r: /rh reset: put the window back in the middle")
+SlashCmdList.RAIDPREP("list default")
+check("/rp list switches", L:Active().name, "Default")
+SlashCmdList.RAIDPREP("list nope")
+check("/rp list unknown", last(), "|cff66ccffRaid Prep|r: no list named \"nope\".")
+SlashCmdList.RAIDPREP("help")
+check("/rp help", last(), "|cff66ccffRaid Prep|r: /rp reset: put the window back in the middle")
 
 -- window position: kept by the top-left corner after a drag, reset puts it back
 f.GetLeft = function() return 400 end
 f.GetTop = function() return 700 end
 F.run(f.header, "OnDragStop")
 check("position saved by top-left", table.concat(ns.db.position, ","), "TOPLEFT,BOTTOMLEFT,400,700")
-SlashCmdList.RAIDHELPER("reset")
+SlashCmdList.RAIDPREP("reset")
 check("reset forgets it", ns.db.position, nil)
 check("back in the middle", select(3, f:GetPoint()), "CENTER")
 check("close button", (function() F.run(f.header.close, "OnClick") return W:IsShown() end)(), false)
 
 -- ===== review fixes =====
-SlashCmdList.RAIDHELPER("edit")
+SlashCmdList.RAIDPREP("edit")
 L:SetActive("Default")
 list = L:Active()
 for i = 1, 20 do L:Add(list, 60000 + i, 2) end
@@ -323,7 +323,7 @@ F.run(f.header.close, "OnClick")
 check("closing the window closes the dropdown", ns.UI.menuPanels[1]:IsShown(), false)
 
 -- the name prompt: a compact card, buttons right under the box and aligned to its right edge
-SlashCmdList.RAIDHELPER("")
+SlashCmdList.RAIDPREP("")
 openMenu()
 ns.UI.menuRoot.children[#L:All() + 3].a() -- "New list"
 local P = f.prompt
@@ -349,7 +349,7 @@ F.run(P.cancel, "OnClick")
 
 -- world buffs in the window
 P = f.prompt
-SlashCmdList.RAIDHELPER("edit")
+SlashCmdList.RAIDPREP("edit")
 local wb = L:Create("Buffs")
 L:SetActive("Buffs")
 f.edit.search:SetText("")
@@ -386,15 +386,15 @@ F.world.instanceID, F.world.instanceType = 469, "raid"
 L:SetRaid(wb, 469, true)
 event("ZONE_CHANGED_NEW_AREA")
 F.flush()
-check("raid reminder counts world buffs", last(), "|cff66ccffRaid Helper|r: 1 missing on your Buffs list. Type /rh to see what.")
+check("raid reminder counts world buffs", last(), "|cff66ccffRaid Prep|r: 1 missing on your Buffs list. Type /rp to see what.")
 
 -- worn gear shows as worn
 local gear = L:Create("Gear")
 L:SetActive("Gear")
 L:Add(gear, 15138, 1)
 F.world.equipped = { [15138] = true }
-SlashCmdList.RAIDHELPER("")
-SlashCmdList.RAIDHELPER("")
+SlashCmdList.RAIDPREP("")
+SlashCmdList.RAIDPREP("")
 check("key items header", cv.list.rows[1].header:GetText(), "KEY ITEMS")
 check("worn gear counted", cv.list.rows[2].count:GetText(), "1/1")
 check("worn hint", cv.list.rows[2].bank:GetText(), "worn")
@@ -460,7 +460,7 @@ check("not at the bank: window stays closed", W:IsShown(), false)
 F.world.bankOpen = true
 openBank()
 check("at the bank with something to move: window opens", W:IsShown(), true)
-check("and says so", last(), "|cff66ccffRaid Helper|r: at the bank: take 10, store 0. Click Sync to move them.")
+check("and says so", last(), "|cff66ccffRaid Prep|r: at the bank: take 10, store 0. Click Sync to move them.")
 check("bank bar shown", cv.bank:IsShown(), true)
 check("auto checkbox in the bank bar", cv.bank.auto.label:GetText(), "Auto")
 check("auto checkbox shows the setting", cv.bank.auto.checked, false)
@@ -479,7 +479,7 @@ check("progress fill shown", cv.bank.fill:IsShown(), true)
 check("progress fill half", cv.bank.fill.fraction, 0.5)
 for _ = 1, 50 do if not ns.Bank.running then break end F.unlock() F.flush() end
 check("moved", F.count("bags", 13446), 10)
-check("done message", last(), "|cff66ccffRaid Helper|r: Bank sync done: took 10, stored 0.")
+check("done message", last(), "|cff66ccffRaid Prep|r: Bank sync done: took 10, stored 0.")
 check("bar: nothing left", cv.bank.text:GetText(), "Nothing to move")
 check("progress fill gone when done", cv.bank.fill:IsShown(), false)
 check("button back", cv.bank.sync.label:GetText(), "Sync")
@@ -489,13 +489,13 @@ F.flush()
 check("bank closed: bar hidden", cv.bank:IsShown(), false)
 check("list back under the summary", select(5, cv.list:GetPoint()), -26)
 
--- /rh bank; visiting the bank with nothing to move doesn't open the window
+-- /rp bank; visiting the bank with nothing to move doesn't open the window
 F.world.bankOpen = true
 L:SetQty(bl, 13446, 5)
-SlashCmdList.RAIDHELPER("bank")
-check("/rh bank runs the sync", ns.Bank.running, true)
+SlashCmdList.RAIDPREP("bank")
+check("/rp bank runs the sync", ns.Bank.running, true)
 for _ = 1, 50 do if not ns.Bank.running then break end F.unlock() F.flush() end
-check("/rh bank stored the spare", F.count("bank", 13446), 5)
+check("/rp bank stored the spare", F.count("bank", 13446), 5)
 W:Hide()
 openBank()
 check("nothing to move: window stays closed", W:IsShown(), false)
@@ -511,7 +511,7 @@ F.world.bankOpen = true
 openBank()
 check("auto sync started by itself", ns.Bank.running, true)
 check("window opens to show the bar", W:IsShown(), true)
-check("says it's syncing", last(), "|cff66ccffRaid Helper|r: at the bank: syncing (take 10, store 0).")
+check("says it's syncing", last(), "|cff66ccffRaid Prep|r: at the bank: syncing (take 10, store 0).")
 check("auto checkbox on by default", cv.bank.auto.checked, true)
 for _ = 1, 50 do if not ns.Bank.running then break end F.unlock() F.flush() end
 check("auto sync moved everything", F.count("bags", 13446), 10)
@@ -534,9 +534,9 @@ F.bank({ { 13446, 5 }, { 13446, 5 } }, 8)
 F.world.bankOpen = true
 F.world.refuse = { [13446] = "Inventory is full." }
 F.uiError = function(msg) event("UI_ERROR_MESSAGE", 3, msg) end
-SlashCmdList.RAIDHELPER("bank")
+SlashCmdList.RAIDPREP("bank")
 for _ = 1, 50 do if not ns.Bank.running then break end F.unlock() F.flush() end
-check("game error named in the report", last(), "|cff66ccffRaid Helper|r: Bank sync done: took 0, stored 0. Couldn't move Major Healing Potion (Inventory is full.).")
+check("game error named in the report", last(), "|cff66ccffRaid Prep|r: Bank sync done: took 0, stored 0. Couldn't move Major Healing Potion (Inventory is full.).")
 F.world.refuse, F.uiError, F.world.bankOpen = nil, nil, false
 
 -- auto sync waits until the bank's contents stop arriving

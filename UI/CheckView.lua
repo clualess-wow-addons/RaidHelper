@@ -1,6 +1,6 @@
 local addonName, ns = ...
 
--- The check view (/rh): one line per item on the active list, grouped under category headers in catalog
+-- The check view (/rp): one line per item on the active list, grouped under category headers in catalog
 -- order, missing ones first in each group ("0/2" in red), with how many more sit in your bank.
 local UI = ns.UI
 local MAX_ROWS = 14

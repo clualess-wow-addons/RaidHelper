@@ -317,7 +317,7 @@ function F.load(...)
   for i = 1, select("#", ...) do
     local file = select(i, ...)
     local chunk = assert(loadfile(file))
-    chunk("RaidHelper", ns)
+    chunk("RaidPrep", ns)
   end
   return ns
 end

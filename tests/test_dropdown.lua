@@ -1,4 +1,4 @@
--- Raid Helper's own flat dropdown (replaces the game's stock menu look)
+-- Raid Prep's own flat dropdown (replaces the game's stock menu look)
 local ns = F.load("UI/Style.lua", "UI/Dropdown.lua")
 local UI = ns.UI
 local owner = CreateFrame("Button", nil, UIParent)

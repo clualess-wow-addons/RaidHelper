@@ -1,9 +1,9 @@
 ## Interface: 11500, 11501, 11502, 11503, 11504, 11505, 11506, 11507, 11508, 11509
-## Title: Raid Helper
-## Notes: Pick the consumables you want to carry and how many; /rh shows what you're missing.
+## Title: Raid Prep
+## Notes: Pick the consumables you want to carry and how many; /rp shows what you're missing.
 ## Author: pankotsias
 ## Version: @project-version@
-## SavedVariables: RaidHelperDB
+## SavedVariables: RaidPrepDB
 ## X-Curse-Project-ID: 
 
 Catalog.lua

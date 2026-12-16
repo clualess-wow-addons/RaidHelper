@@ -6,8 +6,8 @@ ns.CATALOG = {
     { id = 13444, name = "Major Mana Potion", qty = 10 },
   } },
 }
-assert(loadfile("Lists.lua"))("RaidHelper", ns)
-assert(loadfile("Check.lua"))("RaidHelper", ns)
+assert(loadfile("Lists.lua"))("RaidPrep", ns)
+assert(loadfile("Check.lua"))("RaidPrep", ns)
 local L = ns.Lists
 L:Bind({}, "Fakecrits - Firemaw")
 local list = L:Active()

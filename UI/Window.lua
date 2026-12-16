@@ -1,6 +1,6 @@
 local addonName, ns = ...
 
--- The Raid Helper window: header (title, list picker, Edit/Done, close) above the check or the edit view.
+-- The Raid Prep window: header (title, list picker, Edit/Done, close) above the check or the edit view.
 -- Pinned by its top-left corner so it grows downward; Escape closes it.
 local UI = ns.UI
 local Window = {}
@@ -22,7 +22,7 @@ local function header(w)
 
   h.title = UI.Text(h, 10, UI.TEXT, "LEFT")
   h.title:SetPoint("LEFT", h, "LEFT", 8, 0)
-  h.title:SetText("RAID HELPER")
+  h.title:SetText("RAID PREP")
 
   -- the active list; click for the list menu
   h.list = UI.Button(h, "", 110, 16, function(self) ns.ShowListMenu(self) end, 11)
@@ -154,7 +154,7 @@ end
 
 function Window:Create()
   if self.frame then return self.frame end
-  local w = CreateFrame("Frame", "RaidHelperWindow", UIParent, "BackdropTemplate")
+  local w = CreateFrame("Frame", "RaidPrepWindow", UIParent, "BackdropTemplate")
   w:SetBackdrop({ bgFile = UI.WHITE, edgeFile = UI.WHITE, edgeSize = 1 })
   w:SetBackdropColor(0.07, 0.08, 0.10, 0.92)
   w:SetBackdropBorderColor(1, 1, 1, 0.08)
@@ -169,7 +169,7 @@ function Window:Create()
   w:SetScript("OnReceiveDrag", function() ns.AddFromCursor() end)
   w:SetScript("OnMouseUp", function() ns.AddFromCursor() end)
   w:Hide()
-  UISpecialFrames[#UISpecialFrames + 1] = "RaidHelperWindow"
+  UISpecialFrames[#UISpecialFrames + 1] = "RaidPrepWindow"
   self.frame = w
   w.header = header(w)
   w.body = CreateFrame("Frame", nil, w)

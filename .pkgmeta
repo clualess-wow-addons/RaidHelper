@@ -1,4 +1,4 @@
-package-as: RaidHelper
+package-as: RaidPrep
 
 ignore:
   - tests

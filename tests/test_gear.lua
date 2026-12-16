@@ -4,8 +4,8 @@ ns.CATALOG = { { name = "Flasks", items = { { id = 13510, name = "Flask of the T
 ns.KEY_ITEMS = { name = "Key items", items = { { id = 15138, name = "Onyxia Scale Cloak", qty = 1 } } }
 ns.GEAR_NATURE = { { name = "Nature resistance: leather", items = { { id = 20295, name = "Blue Dragonscale Leggings", qty = 1 } } } }
 ns.GEAR = { { name = "Frost resistance: plate", items = { { id = 22699, name = "Icebane Breastplate", qty = 1 } } } }
-assert(loadfile("Lists.lua"))("RaidHelper", ns)
-assert(loadfile("Check.lua"))("RaidHelper", ns)
+assert(loadfile("Lists.lua"))("RaidPrep", ns)
+assert(loadfile("Check.lua"))("RaidPrep", ns)
 local all = ns.SearchCatalog("")
 local headers = {}
 for _, e in ipairs(all) do if e.header then headers[#headers + 1] = e.header end end
@@ -40,8 +40,8 @@ ns2.KEY_ITEMS = { name = "Key items", items = {
   { id = 21218, name = "Qiraji Resonating Crystal (any color)", qty = 1, group = true },
 } }
 ns2.SAME_ITEM = { [21321] = 21218, [21176] = 21218 }
-assert(loadfile("Lists.lua"))("RaidHelper", ns2)
-assert(loadfile("Check.lua"))("RaidHelper", ns2)
+assert(loadfile("Lists.lua"))("RaidPrep", ns2)
+assert(loadfile("Check.lua"))("RaidPrep", ns2)
 ns2.Lists:Bind({}, "Fakecrits - Firemaw")
 local l2 = ns2.Lists:Active()
 ns2.Lists:Add(l2, 21218, 1)

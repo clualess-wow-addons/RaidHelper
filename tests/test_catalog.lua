@@ -24,7 +24,7 @@ end
 check("seven raids", #ns.RAIDS, 7)
 check("raid name lookup", ns.RaidName(531), "Temple of Ahn'Qiraj")
 
-local toc, files = io.open("RaidHelper.toc"):read("a"), {}
+local toc, files = io.open("RaidPrep.toc"):read("a"), {}
 for line in toc:gmatch("[^\r\n]+") do
   if not line:match("^##") and line:match("%S") then files[#files + 1] = (line:gsub("\\", "/")) end
 end
