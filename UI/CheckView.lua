@@ -97,9 +97,12 @@ function ns.CreateCheckView(parent)
   view.bank.sync = UI.Button(view.bank, "Sync", 60, 18, function() ns.Bank:Sync(ns.Lists:Active()) end, 11, true)
   view.bank.sync:SetPoint("RIGHT", view.bank, "RIGHT", -3, 0)
   view.bank.sync.tooltip = "Take what's missing from the bank, store what's above your amounts"
+  -- sync by itself when the bank opens (on unless turned off; remembered)
+  view.bank.auto = UI.Checkbox(view.bank, "Auto", function(on) ns.db.autoSync = on end)
+  view.bank.auto:SetPoint("RIGHT", view.bank.sync, "LEFT", -8, 0)
   view.bank.text = UI.Text(view.bank, 11, UI.TEXT, "LEFT")
   view.bank.text:SetPoint("LEFT", view.bank.title, "RIGHT", 8, 0)
-  view.bank.text:SetPoint("RIGHT", view.bank.sync, "LEFT", -6, 0)
+  view.bank.text:SetPoint("RIGHT", view.bank.auto, "LEFT", -6, 0)
   view.bank:Hide()
   view.list = UI.RowList(view, MAX_ROWS, createRow, fillRow)
   view.list:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -SUMMARY_H)
@@ -129,6 +132,7 @@ function ns.CreateCheckView(parent)
     self.bank:SetShown(atBank)
     if atBank then
       top = top + BAR_H + 4
+      self.bank.auto:SetChecked(ns.db.autoSync ~= false)
       local fill = self.bank.fill
       if ns.Bank.running then
         local done, total = ns.Bank:Progress()

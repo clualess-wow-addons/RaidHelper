@@ -52,13 +52,20 @@ local function onZone()
   C_Timer.After(3, remind) -- bags are fully known a moment after loading
 end
 
--- at the bank: open the window when there's something to move (the bank's items arrive a moment later)
+-- at the bank: when there's something to move, sync by itself (unless Auto is off) and open the window to
+-- show the progress; the bank's items arrive a moment after it opens
 local function onBank()
-  if not ns.Bank:IsOpen() then return end
+  if not ns.Bank:IsOpen() or ns.Bank.running then return end
   local take, store = ns.Bank:Preview(ns.Lists:Active())
   if take + store > 0 then
-    say(("at the bank: take %d, store %d. Click Sync to move them."):format(take, store))
-    if not ns.Window:IsShown() then ns.Window:Show("check") else ns.Window:Refresh() end
+    if not ns.Window:IsShown() then ns.Window:Show("check") end
+    if ns.db.autoSync ~= false then
+      say(("at the bank: syncing (take %d, store %d)."):format(take, store))
+      ns.Bank:Sync(ns.Lists:Active())
+    else
+      say(("at the bank: take %d, store %d. Click Sync to move them."):format(take, store))
+    end
+    ns.Window:Refresh()
   else
     ns.Window:Refresh()
   end

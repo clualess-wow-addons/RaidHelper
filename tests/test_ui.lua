@@ -443,6 +443,7 @@ F.world.maxStack = { [13446] = 5 }
 F.bags({}, 8)
 F.bank({ { 13446, 5 }, { 13446, 5 } }, 8)
 F.world.equipped, F.world.bankOpen = {}, false
+ns.db.autoSync = false -- by hand first; automatic further down
 W:Hide()
 event("BANKFRAME_OPENED") -- event without the bank really open: nothing happens
 F.flush()
@@ -453,6 +454,8 @@ F.flush()
 check("at the bank with something to move: window opens", W:IsShown(), true)
 check("and says so", last(), "|cff66ccffRaid Helper|r: at the bank: take 10, store 0. Click Sync to move them.")
 check("bank bar shown", cv.bank:IsShown(), true)
+check("auto checkbox in the bank bar", cv.bank.auto.label:GetText(), "Auto")
+check("auto checkbox shows the setting", cv.bank.auto.checked, false)
 check("bank bar says what it would move", cv.bank.text:GetText(), "Take 10 · Store 0")
 check("list moved down under the bar", select(5, cv.list:GetPoint()), -(26 + 28))
 check("no progress fill before syncing", cv.bank.fill:IsShown(), false)
@@ -489,4 +492,32 @@ W:Hide()
 event("BANKFRAME_OPENED")
 F.flush()
 check("nothing to move: window stays closed", W:IsShown(), false)
+F.world.bankOpen = false
+
+-- auto sync: on by default, starts by itself when the bank opens with something to move
+ns.db.autoSync = nil
+L:SetQty(bl, 13446, 10)
+F.bags({}, 8)
+F.bank({ { 13446, 5 }, { 13446, 5 } }, 8)
+W:Hide()
+F.world.bankOpen = true
+event("BANKFRAME_OPENED")
+F.flush()
+check("auto sync started by itself", ns.Bank.running, true)
+check("window opens to show the bar", W:IsShown(), true)
+check("says it's syncing", last(), "|cff66ccffRaid Helper|r: at the bank: syncing (take 10, store 0).")
+check("auto checkbox on by default", cv.bank.auto.checked, true)
+for _ = 1, 50 do if not ns.Bank.running then break end F.unlock() F.flush() end
+check("auto sync moved everything", F.count("bags", 13446), 10)
+-- turning it off from the bar
+F.run(cv.bank.auto, "OnClick")
+check("auto off saved", ns.db.autoSync, false)
+L:SetQty(bl, 13446, 5)
+W:Hide()
+event("BANKFRAME_OPENED")
+F.flush()
+check("auto off: no sync by itself", ns.Bank.running, false)
+check("auto off: window opens with the button", W:IsShown(), true)
+F.run(cv.bank.auto, "OnClick")
+check("auto on again", ns.db.autoSync, true)
 F.world.bankOpen = false
