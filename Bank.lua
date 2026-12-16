@@ -93,12 +93,14 @@ local function counts(slots, it)
   return ids, inBags, inBags + (worn and 1 or 0)
 end
 
--- the next move for the list: { from, to, count, dir = "take"/"store" }, or nil plus "bags"/"bank" when
--- something is left to do but there's no room. Stores come first: they free bag space for takes.
-function Bank:NextMove(slots, list)
+-- the next move for the list: { from, to, count, dir = "take"/"store", item = list line's id }, or nil plus
+-- "bags"/"bank" when something is left to do but there's no room. Stores come first: they free bag space for
+-- takes. skip[id]: list lines to leave alone (items the game refused to move).
+function Bank:NextMove(slots, list, skip)
   local blocked
+  skip = skip or {}
   for _, it in ipairs(list.items) do
-    if not ns.IsBuff(it.id) then
+    if not ns.IsBuff(it.id) and not skip[it.id] then
       local ids, inBags, have = counts(slots, it)
       if have > it.qty and inBags > 0 then
         local spare = math.min(have - it.qty, inBags)
@@ -108,14 +110,14 @@ function Bank:NextMove(slots, list)
         end
         if src then
           local to, room = target(slots, "bank", src.id)
-          if to then return { from = src, to = to, count = math.min(spare, src.count, room), dir = "store" } end
+          if to then return { from = src, to = to, count = math.min(spare, src.count, room), dir = "store", item = it.id } end
           blocked = blocked or "bank"
         end
       end
     end
   end
   for _, it in ipairs(list.items) do
-    if not ns.IsBuff(it.id) then
+    if not ns.IsBuff(it.id) and not skip[it.id] then
       local ids, _, have = counts(slots, it)
       if have < it.qty then
         local short = it.qty - have
@@ -131,7 +133,7 @@ function Bank:NextMove(slots, list)
         end
         if src then
           local to, room = target(slots, "bags", src.id)
-          if to then return { from = src, to = to, count = math.min(short, src.count, room), dir = "take" } end
+          if to then return { from = src, to = to, count = math.min(short, src.count, room), dir = "take", item = it.id } end
           blocked = blocked or "bags"
         end
       end
@@ -161,15 +163,31 @@ local REASON = { bags = "your bags are full", bank = "your bank is full" }
 
 local function changed() if Bank.onChange then Bank.onChange() end end
 
+-- the game's own error while a sync runs (red error text, which some setups hide): kept to explain a refusal
+function Bank:OnUIError(message)
+  if self.running then self.lastError = message end
+end
+
+-- " Couldn't move X (reason), Y." for the items the game refused, or ""
+local function refusals(self)
+  if not self.failed or #self.failed == 0 then return "" end
+  local parts = {}
+  for _, f in ipairs(self.failed) do
+    parts[#parts + 1] = ns.ItemName(f.id) .. (f.reason and (" (" .. f.reason .. ")") or "")
+  end
+  return " Couldn't move " .. table.concat(parts, ", ") .. "."
+end
+
 function Bank:Stop(reason)
   self.running = false
   if GetCursorInfo() then ClearCursor() end
   local done = ("took %d, stored %d"):format(self.took, self.stored)
   if reason then
-    ns.Say(("Bank sync stopped: %s (%s)."):format(reason, done))
+    ns.Say(("Bank sync stopped: %s (%s).%s"):format(reason, done, refusals(self)))
   else
-    ns.Say(("Bank sync done: %s."):format(done))
+    ns.Say(("Bank sync done: %s.%s"):format(done, refusals(self)))
   end
+  self.lastError = nil
   changed()
 end
 
@@ -187,7 +205,8 @@ function Bank:Sync(list)
   end
   self.running, self.list, self.total = true, list, take + store
   self.took, self.stored, self.moves, self.tries, self.waited = 0, 0, 0, 0, 0
-  self.lastKey, self.pending = nil, nil
+  self.lastKey, self.pending, self.lastError = nil, nil, nil
+  self.skip, self.failed = {}, {}
   C_Timer.After(0, function() Bank:Tick() end)
   changed()
   return true
@@ -230,18 +249,25 @@ function Bank:Tick()
     end
   end
   self.waited = 0
-  local m, blocked = self:NextMove(slots, self.list)
+  local m, blocked = self:NextMove(slots, self.list, self.skip)
   if not m then return self:Stop(blocked and REASON[blocked]) end
   local key = table.concat({ m.from.bag, m.from.slot, m.from.count, m.to.bag, m.to.slot, m.count }, ":")
   if key == self.lastKey then
     self.tries = self.tries + 1
-    if self.tries >= MAX_TRIES then return self:Stop("an item wouldn't move") end
+    if self.tries >= MAX_TRIES then
+      -- the game keeps refusing this one: leave it, remember why, carry on with the rest
+      self.skip[m.item] = true
+      self.failed[#self.failed + 1] = { id = m.item, reason = self.lastError }
+      self.tries, self.lastKey = 0, nil
+      return later()
+    end
   else
     self.tries = 0
   end
   self.lastKey = key
   self.moves = self.moves + 1
   if self.moves > MAX_MOVES then return self:Stop("too many moves") end
+  self.lastError = nil -- an error from here on belongs to this attempt
   self.pending = { bag = m.from.bag, slot = m.from.slot, id = m.from.id, before = m.from.count, count = m.count, dir = m.dir }
   if m.count < m.from.count then
     C_Container.SplitContainerItem(m.from.bag, m.from.slot, m.count)

@@ -173,6 +173,26 @@ C_Container.SplitContainerItem = function() end
 B:Sync(list)
 run()
 C_Container.PickupContainerItem, C_Container.SplitContainerItem = realPickup, realSplit
-check("stuck move: stopped", B.running, false)
-check("stuck move: says so", last(), "Bank sync stopped: an item wouldn't move (took 0, stored 0).")
+check("stuck move: finished", B.running, false)
+check("stuck move: names the item", last(), "Bank sync done: took 0, stored 0. Couldn't move Major Healing Potion.")
 check("stuck move: gave up after a few tries", F.world.moves <= 8, true)
+
+-- an item the game refuses is skipped, the rest still moves, and the game's reason is reported
+list = fresh()
+L:Add(list, 13510, 1) -- refused
+L:Add(list, 13446, 5)
+F.world.maxStack = { [13510] = 1, [13446] = 5 }
+F.world.refuse = { [13510] = "That item can't go in that container." }
+F.uiError = function(msg) B:OnUIError(msg) end
+F.bags({}, 4)
+F.bank({ { 13510, 1 }, { 13446, 5 } }, 4)
+B:Sync(list)
+run()
+check("refused item stays in the bank", F.count("bank", 13510), 1)
+check("the rest still moves", F.count("bags", 13446), 5)
+check("finished, naming the item and the game's reason", last(),
+  "Bank sync done: took 5, stored 0. Couldn't move Flask of the Titans (That item can't go in that container.).")
+check("cursor left empty", F.cursorItem, nil)
+F.world.refuse, F.uiError = nil, nil
+B:OnUIError("You can't do that while moving.")
+check("errors outside a sync are ignored", B.lastError, nil)

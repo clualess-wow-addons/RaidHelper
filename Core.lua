@@ -105,7 +105,7 @@ end
 
 frame:RegisterEvent("ADDON_LOADED")
 frame:RegisterEvent("PLAYER_LOGIN")
-frame:SetScript("OnEvent", function(_, event, arg1)
+frame:SetScript("OnEvent", function(_, event, arg1, arg2)
   if event == "ADDON_LOADED" and arg1 == addonName then
     RaidHelperDB = type(RaidHelperDB) == "table" and RaidHelperDB or {}
     ns.db = RaidHelperDB
@@ -115,13 +115,16 @@ frame:SetScript("OnEvent", function(_, event, arg1)
     SlashCmdList.RAIDHELPER = slash
     ns.Bank.onChange = function() ns.Window:Refresh() end
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED",
-      "GET_ITEM_INFO_RECEIVED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "UNIT_AURA" }) do
+      "GET_ITEM_INFO_RECEIVED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "UNIT_AURA", "UI_ERROR_MESSAGE" }) do
       frame:RegisterEvent(e)
     end
   elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
     onZone()
   elseif event == "UNIT_AURA" and arg1 ~= "player" then
     return
+  elseif event == "UI_ERROR_MESSAGE" then
+    -- (errorType, message); the reason a bank move was refused
+    ns.Bank:OnUIError(type(arg2) == "string" and arg2 or arg1)
   elseif event == "BANKFRAME_OPENED" then
     C_Timer.After(0.3, onBank)
   elseif event == "BANKFRAME_CLOSED" then

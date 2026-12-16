@@ -99,6 +99,12 @@ C_Container = {
     end
     local c = F.world.containers[bag]
     assert(c and slot >= 1 and slot <= c.size, "place outside a bag")
+    -- F.world.refuse[itemID] = "the game's error": the item stays on the cursor, the error fires
+    local refused = F.world.refuse and F.world.refuse[cur.id]
+    if refused then
+      if F.uiError then F.uiError(refused) end
+      return
+    end
     local src = slotOf(cur.bag, cur.slot)
     if s then
       assert(s.id == cur.id and not s.locked and s.count + cur.count <= maxStack(cur.id), "bad place")

@@ -521,3 +521,15 @@ check("auto off: window opens with the button", W:IsShown(), true)
 F.run(cv.bank.auto, "OnClick")
 check("auto on again", ns.db.autoSync, true)
 F.world.bankOpen = false
+
+-- the game's error event reaches the sync and ends up in the report
+L:SetQty(bl, 13446, 10)
+F.bags({}, 8)
+F.bank({ { 13446, 5 }, { 13446, 5 } }, 8)
+F.world.bankOpen = true
+F.world.refuse = { [13446] = "Inventory is full." }
+F.uiError = function(msg) event("UI_ERROR_MESSAGE", 3, msg) end
+SlashCmdList.RAIDHELPER("bank")
+for _ = 1, 50 do if not ns.Bank.running then break end F.unlock() F.flush() end
+check("game error named in the report", last(), "|cff66ccffRaid Helper|r: Bank sync done: took 0, stored 0. Couldn't move Major Healing Potion (Inventory is full.).")
+F.world.refuse, F.uiError, F.world.bankOpen = nil, nil, false
