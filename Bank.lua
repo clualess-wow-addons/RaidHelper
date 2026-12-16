@@ -198,17 +198,20 @@ function Bank:Progress()
   return (self.took or 0) + (self.stored or 0), self.total or 0
 end
 
--- did the last move happen? (its source slot lost items)
+-- did the last move happen? The game keeps the item in its old slot, locked, until the server answers;
+-- once the slot is unlocked, it happened if the slot lost items. Returns true while still waiting.
 local function settle(self)
   local p = self.pending
-  if not p then return end
-  self.pending = nil
+  if not p then return false end
   local info = C_Container.GetContainerItemInfo(p.bag, p.slot)
+  if info and info.isLocked then return true end
+  self.pending = nil
   local now = (info and info.itemID == p.id) and info.stackCount or 0
   if now < p.before then
     if p.dir == "take" then self.took = self.took + p.count else self.stored = self.stored + p.count end
     changed()
   end
+  return false
 end
 
 local function later() C_Timer.After(TICK, function() Bank:Tick() end) end

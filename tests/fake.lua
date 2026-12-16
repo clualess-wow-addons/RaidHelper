@@ -8,7 +8,7 @@
 local F = {}
 
 function F.reset()
-  F.printed, F.timers, F.cursorItem = {}, {}, nil
+  F.printed, F.timers, F.cursorItem, F.inflight = {}, {}, nil, {}
   F.world = {
     bags = {}, bank = {}, names = {}, instanceID = 0, instanceType = "none", cursor = nil,
     character = { "Fakecrits", "Firemaw" }, frames = 0, now = 100, requested = {},
@@ -26,8 +26,8 @@ GetTime = function() return F.world.now end
 -- ---------- items ----------
 -- ---------- bags and bank ----------
 -- F.world.containers[bag] = { family = 0, slots = { [slot] = { id, count, locked } } } with F.bags(...) / F.bank(...);
--- bag 0-4 are your bags, -1 and 5-10 the bank. Picking up and placing moves at once and locks both slots
--- until F.unlock() (the server's answer).
+-- bag 0-4 are your bags, -1 and 5-10 the bank. Like the real client, a move only happens when the server
+-- answers: placing locks the source (and a filled target) and F.unlock() carries the moves out.
 BACKPACK_CONTAINER, NUM_BAG_SLOTS, BANK_CONTAINER, NUM_BANKBAGSLOTS = 0, 4, -1, 6
 Enum = { PlayerInteractionType = { Banker = 8 } }
 C_PlayerInteractionManager = { IsInteractingWithNpcOfType = function(t)
@@ -48,7 +48,17 @@ local function fill(bag, items, size)
 end
 function F.bags(items, size) return fill(0, items, size) end
 function F.bank(items, size) return fill(-1, items, size) end
+F.inflight = {}
 function F.unlock()
+  for _, m in ipairs(F.inflight) do
+    local src = F.world.containers[m.fromBag].slots[m.fromSlot]
+    local c = F.world.containers[m.toBag]
+    local dst = c.slots[m.toSlot]
+    if dst then dst.count = dst.count + m.count else c.slots[m.toSlot] = { id = m.id, count = m.count, locked = false } end
+    src.count = src.count - m.count
+    if src.count == 0 then F.world.containers[m.fromBag].slots[m.fromSlot] = nil end
+  end
+  F.inflight = {}
   for _, c in pairs(F.world.containers or {}) do for _, s in pairs(c.slots) do s.locked = false end end
 end
 function F.count(side, id)
@@ -90,15 +100,12 @@ C_Container = {
     local c = F.world.containers[bag]
     assert(c and slot >= 1 and slot <= c.size, "place outside a bag")
     local src = slotOf(cur.bag, cur.slot)
-    if not s then
-      c.slots[slot] = { id = cur.id, count = cur.count, locked = true }
-    else
+    if s then
       assert(s.id == cur.id and not s.locked and s.count + cur.count <= maxStack(cur.id), "bad place")
-      s.count = s.count + cur.count
       s.locked = true
     end
-    src.count = src.count - cur.count
-    if src.count == 0 then F.world.containers[cur.bag].slots[cur.slot] = nil else src.locked = true end
+    src.locked = true -- the item stays where it was, locked, until the server answers
+    F.inflight[#F.inflight + 1] = { fromBag = cur.bag, fromSlot = cur.slot, toBag = bag, toSlot = slot, id = cur.id, count = cur.count }
     F.cursorItem = nil
     F.world.moves = F.world.moves + 1
   end,

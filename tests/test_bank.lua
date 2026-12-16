@@ -91,8 +91,13 @@ check("first move done", F.world.moves, 1)
 F.flush()
 F.flush()
 check("waits while slots are locked", F.world.moves, 1)
+check("not counted before the server answers", (B:Progress()), 0)
+F.unlock()
+F.flush()
+check("counted once it lands", (B:Progress()), 5)
 run()
 check("then carries on", F.count("bags", 13446), 10)
+check("moves the server confirmed late are still counted", last(), "Bank sync done: took 10, stored 0.")
 
 -- full bags: moves what fits, stops and says why; special bags (soul bags) don't take potions
 list = fresh()
