@@ -4,7 +4,7 @@
 ## Author: pankotsias
 ## Version: @project-version@
 ## SavedVariables: RaidPrepDB
-## X-Curse-Project-ID: 
+## X-Curse-Project-ID: 1879700
 
 Catalog.lua
 Gear.lua
