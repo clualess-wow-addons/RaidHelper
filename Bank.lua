@@ -8,6 +8,7 @@ ns.Bank = Bank
 Bank.running = false
 
 local TICK, MAX_MOVES, MAX_TRIES, MAX_WAIT = 0.1, 400, 3, 50 -- MAX_WAIT in ticks (5 s)
+local RETRY_PAUSE = 5 -- ticks before retrying a refused move, times the tries so far (0.5 s, then 1 s)
 
 local function bagIDs()
   local ids = {}
@@ -206,7 +207,7 @@ function Bank:Sync(list)
   self.running, self.list, self.total = true, list, take + store
   self.took, self.stored, self.moves, self.tries, self.waited = 0, 0, 0, 0, 0
   self.lastKey, self.pending, self.lastError = nil, nil, nil
-  self.skip, self.failed = {}, {}
+  self.skip, self.failed, self.pause = {}, {}, 0
   C_Timer.After(0, function() Bank:Tick() end)
   changed()
   return true
@@ -240,6 +241,10 @@ function Bank:Tick()
   settle(self)
   if not self:IsOpen() then return self:Stop("the bank closed") end
   if InCombatLockdown() then return self:Stop("combat started") end
+  if self.pause > 0 then -- waiting before retrying a refused move
+    self.pause = self.pause - 1
+    return later()
+  end
   local slots = snapshot()
   for _, s in ipairs(slots) do
     if s.locked then -- the game hasn't confirmed a move yet
@@ -253,16 +258,22 @@ function Bank:Tick()
   if not m then return self:Stop(blocked and REASON[blocked]) end
   local key = table.concat({ m.from.bag, m.from.slot, m.from.count, m.to.bag, m.to.slot, m.count }, ":")
   if key == self.lastKey then
-    self.tries = self.tries + 1
-    if self.tries >= MAX_TRIES then
-      -- the game keeps refusing this one: leave it, remember why, carry on with the rest
-      self.skip[m.item] = true
-      self.failed[#self.failed + 1] = { id = m.item, reason = self.lastError }
-      self.tries, self.lastKey = 0, nil
+    if self.pausedFor ~= key then
+      self.tries = self.tries + 1
+      if self.tries >= MAX_TRIES then
+        -- the game keeps refusing this one: leave it, remember why, carry on with the rest
+        self.skip[m.item] = true
+        self.failed[#self.failed + 1] = { id = m.item, reason = self.lastError }
+        self.tries, self.lastKey, self.pausedFor = 0, nil, nil
+        return later()
+      end
+      -- the game refused it: maybe its view of the bank wasn't complete yet; pause, then try again
+      self.pause, self.pausedFor = RETRY_PAUSE * self.tries, key
       return later()
     end
+    self.pausedFor = nil -- the pause is over: try it again now
   else
-    self.tries = 0
+    self.tries, self.pausedFor = 0, nil
   end
   self.lastKey = key
   self.moves = self.moves + 1

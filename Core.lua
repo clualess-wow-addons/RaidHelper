@@ -3,6 +3,8 @@ local addonName, ns = ...
 -- Saved data, /rh, dropping items from your bags, and switching lists when you enter a raid.
 local frame = CreateFrame("Frame", "RaidHelperCoreFrame")
 local lastInstance, refreshQueued
+local bankOpenedAt, lastBagUpdate = 0, 0
+local QUIET, MAX_SETTLE = 0.5, 3 -- seconds
 
 local function say(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cff66ccffRaid Helper|r: " .. msg)
@@ -71,6 +73,15 @@ local function onBank()
   end
 end
 
+-- the game fills in the bank's contents over a moment after it opens: wait until bag and bank updates have
+-- stopped for QUIET seconds (MAX_SETTLE at most) before syncing, so the plan uses the real stack counts
+local function waitForBank()
+  if not ns.Bank:IsOpen() then return end
+  local now = GetTime()
+  if now - lastBagUpdate >= QUIET or now - bankOpenedAt >= MAX_SETTLE then return onBank() end
+  C_Timer.After(0.25, waitForBank)
+end
+
 local HELP = {
   "/rh: show what you're missing (again to close)",
   "/rh edit: pick consumables and amounts",
@@ -115,7 +126,7 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2)
     SlashCmdList.RAIDHELPER = slash
     ns.Bank.onChange = function() ns.Window:Refresh() end
     for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "ZONE_CHANGED_NEW_AREA", "BAG_UPDATE_DELAYED",
-      "GET_ITEM_INFO_RECEIVED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "UNIT_AURA", "UI_ERROR_MESSAGE" }) do
+      "GET_ITEM_INFO_RECEIVED", "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "PLAYERBANKSLOTS_CHANGED", "UNIT_AURA", "UI_ERROR_MESSAGE", "BAG_UPDATE" }) do
       frame:RegisterEvent(e)
     end
   elseif event == "PLAYER_ENTERING_WORLD" or event == "ZONE_CHANGED_NEW_AREA" then
@@ -126,10 +137,14 @@ frame:SetScript("OnEvent", function(_, event, arg1, arg2)
     -- (errorType, message); the reason a bank move was refused
     ns.Bank:OnUIError(type(arg2) == "string" and arg2 or arg1)
   elseif event == "BANKFRAME_OPENED" then
-    C_Timer.After(0.3, onBank)
+    bankOpenedAt, lastBagUpdate = GetTime(), GetTime()
+    C_Timer.After(0.25, waitForBank)
+  elseif event == "BAG_UPDATE" then
+    lastBagUpdate = GetTime()
   elseif event == "BANKFRAME_CLOSED" then
     ns.Window:Refresh()
   else
+    if event == "BAG_UPDATE_DELAYED" or event == "PLAYERBANKSLOTS_CHANGED" then lastBagUpdate = GetTime() end
     queueRefresh()
   end
 end)

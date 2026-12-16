@@ -435,6 +435,16 @@ F.run(box, "OnClick")
 check("off again: everything", #cv.list.data, 6)
 check("empty hint gone", cv.empty:IsShown(), false)
 
+
+-- opening the bank: the event, then a second passes while the game fills in the bank's contents
+local function openBank()
+  event("BANKFRAME_OPENED")
+  for _ = 1, 6 do
+    F.world.now = F.world.now + 0.25
+    F.flush()
+  end
+end
+
 -- bank sync from the window
 local bl = L:Create("Bank")
 L:SetActive("Bank")
@@ -445,12 +455,10 @@ F.bank({ { 13446, 5 }, { 13446, 5 } }, 8)
 F.world.equipped, F.world.bankOpen = {}, false
 ns.db.autoSync = false -- by hand first; automatic further down
 W:Hide()
-event("BANKFRAME_OPENED") -- event without the bank really open: nothing happens
-F.flush()
+openBank() -- event without the bank really open: nothing happens
 check("not at the bank: window stays closed", W:IsShown(), false)
 F.world.bankOpen = true
-event("BANKFRAME_OPENED")
-F.flush()
+openBank()
 check("at the bank with something to move: window opens", W:IsShown(), true)
 check("and says so", last(), "|cff66ccffRaid Helper|r: at the bank: take 10, store 0. Click Sync to move them.")
 check("bank bar shown", cv.bank:IsShown(), true)
@@ -489,8 +497,7 @@ check("/rh bank runs the sync", ns.Bank.running, true)
 for _ = 1, 50 do if not ns.Bank.running then break end F.unlock() F.flush() end
 check("/rh bank stored the spare", F.count("bank", 13446), 5)
 W:Hide()
-event("BANKFRAME_OPENED")
-F.flush()
+openBank()
 check("nothing to move: window stays closed", W:IsShown(), false)
 F.world.bankOpen = false
 
@@ -501,8 +508,7 @@ F.bags({}, 8)
 F.bank({ { 13446, 5 }, { 13446, 5 } }, 8)
 W:Hide()
 F.world.bankOpen = true
-event("BANKFRAME_OPENED")
-F.flush()
+openBank()
 check("auto sync started by itself", ns.Bank.running, true)
 check("window opens to show the bar", W:IsShown(), true)
 check("says it's syncing", last(), "|cff66ccffRaid Helper|r: at the bank: syncing (take 10, store 0).")
@@ -514,8 +520,7 @@ F.run(cv.bank.auto, "OnClick")
 check("auto off saved", ns.db.autoSync, false)
 L:SetQty(bl, 13446, 5)
 W:Hide()
-event("BANKFRAME_OPENED")
-F.flush()
+openBank()
 check("auto off: no sync by itself", ns.Bank.running, false)
 check("auto off: window opens with the button", W:IsShown(), true)
 F.run(cv.bank.auto, "OnClick")
@@ -533,3 +538,26 @@ SlashCmdList.RAIDHELPER("bank")
 for _ = 1, 50 do if not ns.Bank.running then break end F.unlock() F.flush() end
 check("game error named in the report", last(), "|cff66ccffRaid Helper|r: Bank sync done: took 0, stored 0. Couldn't move Major Healing Potion (Inventory is full.).")
 F.world.refuse, F.uiError, F.world.bankOpen = nil, nil, false
+
+-- auto sync waits until the bank's contents stop arriving
+L:SetQty(bl, 13446, 10)
+F.bags({}, 8)
+F.bank({ { 13446, 5 }, { 13446, 5 } }, 8)
+ns.db.autoSync = true
+F.world.bankOpen = true
+W:Hide()
+event("BANKFRAME_OPENED")
+F.flush()
+check("right after opening: waits", ns.Bank.running, false)
+F.world.now = F.world.now + 0.3
+event("PLAYERBANKSLOTS_CHANGED")
+F.flush()
+check("bank items still arriving: still waits", ns.Bank.running, false)
+F.world.now = F.world.now + 0.3
+F.flush()
+check("0.3 s after the last update: still waits", ns.Bank.running, false)
+F.world.now = F.world.now + 0.3
+F.flush()
+check("quiet for half a second: syncs", ns.Bank.running, true)
+for _ = 1, 50 do if not ns.Bank.running then break end F.unlock() F.flush() end
+F.world.bankOpen = false

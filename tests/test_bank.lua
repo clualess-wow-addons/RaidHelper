@@ -196,3 +196,23 @@ check("cursor left empty", F.cursorItem, nil)
 F.world.refuse, F.uiError = nil, nil
 B:OnUIError("You can't do that while moving.")
 check("errors outside a sync are ignored", B.lastError, nil)
+
+-- a refused move is retried after a pause (0.5 s, then 1 s), so late bank data can arrive first
+list = fresh()
+L:Add(list, 13446, 5)
+F.world.maxStack = { [13446] = 5 }
+F.world.refuse = { [13446] = "Couldn't split those items." }
+F.world.attempts = 0
+local placeAttempts = 0
+F.uiError = function(msg) placeAttempts = placeAttempts + 1 B:OnUIError(msg) end
+F.bags({}, 4)
+F.bank({ { 13446, 5 } }, 4)
+B:Sync(list)
+for _ = 1, 4 do F.flush() end
+check("first try, then a pause", placeAttempts, 1)
+for _ = 1, 4 do F.flush() end
+check("second try after about half a second", placeAttempts, 2)
+for _ = 1, 40 do if not B.running then break end F.flush() end
+check("three tries in all", placeAttempts, 3)
+check("then skipped with the reason", last(), "Bank sync done: took 0, stored 0. Couldn't move Major Healing Potion (Couldn't split those items.).")
+F.world.refuse, F.uiError = nil, nil
