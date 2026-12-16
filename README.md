@@ -31,7 +31,7 @@ Click **Edit** (or type `/rp edit`).
 - **World buffs** are at the top of the list: Rallying Cry, Warchief's Blessing, Spirit of Zandalar,
   Songflower, the three Dire Maul buffs and every Sayge's Dark Fortune. They count as there when they're on you
   ("Active") or stored in your Chronoboon Displacer ("Booned").
-- **Key items** follow: Onyxia Scale Cloak, Drakefire Amulet, Aqual and Eternal Quintessence, frost wands and
+- **Key items** follow: Onyxia Scale Cloak, Drakefire Amulet, Hourglass Sand (Chromaggus), Aqual and Eternal Quintessence, frost wands and
   weapons for Viscidus, and a Qiraji Resonating Crystal entry that any of the five colors satisfies.
 - **Nature resistance** gear for Huhuran (AQ40): the Cenarion Circle crafted pieces (Sylvan, Bramblewood,
   Sandstalker, Ironvine, Gaea's Embrace...) and nature resistance drops, by armor type plus any-class pieces. Resistance gear is level 50 and up.

@@ -7,6 +7,7 @@ ns.KEY_ITEMS = { name = "Key items", items = {
   -- any color counts (the Black one also works outside Ahn'Qiraj)
   { id = 21218, name = "Qiraji Resonating Crystal (any color)", qty = 1, group = true },
   { id = 16309, name = "Drakefire Amulet", qty = 1 },
+  { id = 19183, name = "Hourglass Sand", qty = 5 }, -- cures Brood Affliction: Bronze (Chromaggus, BWL)
   { id = 17333, name = "Aqual Quintessence", qty = 1 },
   { id = 22754, name = "Eternal Quintessence", qty = 1 },
   { id = 19130, name = "Cold Snap", qty = 1 },

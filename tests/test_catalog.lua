@@ -84,3 +84,7 @@ local viscidus = { 5756, 10761, 7730, 10572, 9489 } -- Sliverblade, Coldrage Dag
 local missingFrost = {}
 for _, id in ipairs(viscidus) do if not seen[id] then missingFrost[#missingFrost + 1] = id end end
 check("Viscidus frost weapons and wands in key items", table.concat(missingFrost, ","), "")
+local sand
+for _, it in ipairs(ns.KEY_ITEMS.items) do if it.id == 19183 then sand = it end end
+check("Hourglass Sand in key items", sand and sand.name, "Hourglass Sand")
+check("Hourglass Sand suggests 5", sand and sand.qty, 5)
