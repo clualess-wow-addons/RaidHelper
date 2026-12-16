@@ -1,4 +1,4 @@
-# Raid Prep
+# Clualess Raid Prep
 
 Never show up to raid short on consumables. Pick the flasks, potions, stones, food and anything else you want to
 carry, set how many of each, and type `/rp` to see what you're missing. For WoW Classic Era.
