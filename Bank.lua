@@ -185,12 +185,17 @@ function Bank:Sync(list)
     else ns.Say("Nothing to move.") end
     return nil
   end
-  self.running, self.list = true, list
+  self.running, self.list, self.total = true, list, take + store
   self.took, self.stored, self.moves, self.tries, self.waited = 0, 0, 0, 0, 0
   self.lastKey, self.pending = nil, nil
   C_Timer.After(0, function() Bank:Tick() end)
   changed()
   return true
+end
+
+-- units moved so far and units planned at the start
+function Bank:Progress()
+  return (self.took or 0) + (self.stored or 0), self.total or 0
 end
 
 -- did the last move happen? (its source slot lost items)
@@ -202,6 +207,7 @@ local function settle(self)
   local now = (info and info.itemID == p.id) and info.stackCount or 0
   if now < p.before then
     if p.dir == "take" then self.took = self.took + p.count else self.stored = self.stored + p.count end
+    changed()
   end
 end
 

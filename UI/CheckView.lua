@@ -85,6 +85,12 @@ function ns.CreateCheckView(parent)
   view.bank:SetPoint("TOPLEFT", view, "TOPLEFT", 0, -SUMMARY_H)
   view.bank:SetPoint("TOPRIGHT", view, "TOPRIGHT", 0, -SUMMARY_H)
   UI.Tex(view.bank, "BACKGROUND", 1, 1, 1, 0.04):SetAllPoints()
+  -- progress while syncing: fills from the left as stacks land
+  view.bank.fill = UI.Tex(view.bank, "BORDER", UI.ACCENT[1], UI.ACCENT[2], UI.ACCENT[3], 0.3)
+  view.bank.fill:SetPoint("TOPLEFT", view.bank, "TOPLEFT", 0, 0)
+  view.bank.fill:SetPoint("BOTTOMLEFT", view.bank, "BOTTOMLEFT", 0, 0)
+  view.bank.fill.fraction = 0
+  view.bank.fill:Hide()
   view.bank.title = UI.Text(view.bank, 10, UI.GREY, "LEFT")
   view.bank.title:SetPoint("LEFT", view.bank, "LEFT", 6, 0)
   view.bank.title:SetText("BANK")
@@ -123,10 +129,16 @@ function ns.CreateCheckView(parent)
     self.bank:SetShown(atBank)
     if atBank then
       top = top + BAR_H + 4
+      local fill = self.bank.fill
       if ns.Bank.running then
-        self.bank.text:SetText(("Moving... took %d, stored %d"):format(ns.Bank.took, ns.Bank.stored))
+        local done, total = ns.Bank:Progress()
+        fill.fraction = total > 0 and math.min(1, done / total) or 0
+        fill:SetWidth(math.max(1, (self.bank:GetWidth() or 0) * fill.fraction))
+        fill:Show()
+        self.bank.text:SetText(("Moving %d of %d"):format(done, total))
         self.bank.sync:SetLabel("Moving")
       else
+        fill:Hide()
         local take, store, blocked = ns.Bank:Preview(ns.Lists:Active())
         if take + store > 0 then
           self.bank.text:SetText(("Take %d · Store %d"):format(take, store))

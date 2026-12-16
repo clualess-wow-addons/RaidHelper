@@ -19,7 +19,7 @@ carry, set how many of each, and type `/rh` to see what you're missing. For WoW 
 Open your bank and Raid Helper shows a **Bank** bar ("Take 6 · Store 3") and opens its window if there's anything
 to move. **Sync** (or `/rh bank`) takes what your list is short of from the bank and stores whatever your bags hold
 above the list amounts. Only items on the active list move, worn gear stays on you, and the moves go one at a time;
-it stops with a reason if your bags or bank are full or you close the bank.
+a bar fills as it goes ("Moving 5 of 10"), and it stops with a reason if your bags or bank are full or you close the bank.
 
 ## Picking consumables
 
